@@ -20,7 +20,9 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --color-surface-soft: var(--surface-soft);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -67,6 +69,7 @@
   --card-foreground: oklch(0.2917 0.0348 138.443);
   --popover: oklch(0.9909 0.0082 91.481);
   --popover-foreground: oklch(0.2917 0.0348 138.443);
+  --surface-soft: oklch(0.9500 0.0170 91.500);
 
   /* Primary — moss green, the brand color used for CTAs, active states, links */
   --primary: oklch(0.4934 0.0769 134.019);
@@ -115,6 +118,7 @@
   --card-foreground: oklch(0.9487 0.0178 92.685);
   --popover: oklch(0.2741 0.0237 132.472);
   --popover-foreground: oklch(0.9487 0.0178 92.685);
+  --surface-soft: oklch(0.2950 0.0230 132.000);
 
   /* Primary — brightened sage so it holds contrast on a dark surface */
   --primary: oklch(0.7256 0.0886 134.409);
@@ -158,5 +162,31 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  .page-container {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .page-section {
+    @apply py-8 sm:py-10 lg:py-12;
+  }
+
+  .eyebrow {
+    @apply font-mono text-[0.6875rem] font-medium uppercase tracking-[0.18em] text-muted-foreground;
+  }
+
+  .surface-card {
+    @apply rounded-2xl border border-border bg-card text-card-foreground;
+  }
+
+  .text-link {
+    @apply text-primary underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  }
+
+  .responsive-product-grid {
+    @apply grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4;
   }
 }
