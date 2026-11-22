@@ -4,7 +4,6 @@ import * as React from "react"
 import { Rabbit as RabbitIcon, Scale, AlertTriangle, Home } from "lucide-react"
 import { RabbitStatus, HealthStatus } from "@/types/enums"
 import type { RabbitTableData } from "@/app/rabbits/types"
-import { Tile } from "@/components/shared/tile"
 
 /**
  * Computed entirely from whatever rows are currently visible in the table
@@ -18,12 +17,8 @@ import { Tile } from "@/components/shared/tile"
  * average age are useful but non-urgent demographic info, so they were
  * dropped in favor of keeping this row scannable at a glance.
  *
- * Each tile carries a colored accent bar matching its icon/value color —
- * the same convention used on the Dashboard's KPI tiles and its Cage
- * Occupancy card.
- *
- * No horizontal/vertical padding here — the parent page container already
- * supplies `p-4 pt-0`, so this component owns only the grid/gap layout.
+ * The summary is presented as a compact ledger strip rather than a row of
+ * repeated dashboard cards. This keeps it closely tied to the table below.
  */
 export function RabbitsSummaryStats({ rabbits }: { rabbits: RabbitTableData[] }) {
   const stats = React.useMemo(() => {
@@ -45,42 +40,69 @@ export function RabbitsSummaryStats({ rabbits }: { rabbits: RabbitTableData[] })
   }, [rabbits])
 
   return (
-    <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <Tile
-        icon={RabbitIcon}
-        label="Shown"
-        value={String(stats.total)}
-        iconClassName="text-slate-600"
-        valueClassName="text-slate-600"
-        accentClassName="bg-slate-500"
-        caption={`${stats.active} active`}
-      />
-      <Tile
-        icon={AlertTriangle}
-        label="Needs attention"
-        value={String(stats.needsAttention)}
-        caption="sick/recovering/quarantined"
-        iconClassName="text-red-600"
-        valueClassName="text-red-600"
-        accentClassName="bg-red-500"
-      />
-      <Tile
-        icon={Home}
-        label="Unassigned"
-        value={String(stats.unassigned)}
-        caption="active, no cage"
-        iconClassName="text-orange-600"
-        valueClassName="text-orange-600"
-        accentClassName="bg-orange-500"
-      />
-      <Tile
-        icon={Scale}
-        label="Avg weight"
-        value={stats.avgWeight !== null ? `${stats.avgWeight.toFixed(2)} kg` : "—"}
-        iconClassName="text-amber-600"
-        valueClassName="text-amber-600"
-        accentClassName="bg-amber-500"
-      />
+    <section aria-label="Visible rabbit summary" className="overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-4 sm:divide-y-0">
+        <LedgerMetric
+          icon={RabbitIcon}
+          label="Shown"
+          value={String(stats.total)}
+          note={`${stats.active} active`}
+        />
+        <LedgerMetric
+          icon={AlertTriangle}
+          label="Needs attention"
+          value={String(stats.needsAttention)}
+          note="health follow-up"
+          tone="negative"
+        />
+        <LedgerMetric
+          icon={Home}
+          label="Unassigned"
+          value={String(stats.unassigned)}
+          note="active without cage"
+          tone={stats.unassigned > 0 ? "attention" : "neutral"}
+        />
+        <LedgerMetric
+          icon={Scale}
+          label="Average weight"
+          value={stats.avgWeight !== null ? `${stats.avgWeight.toFixed(2)} kg` : "—"}
+          note="from recorded weights"
+        />
+      </div>
     </section>
+  )
+}
+
+function LedgerMetric({
+  icon: Icon,
+  label,
+  value,
+  note,
+  tone = "neutral",
+}: {
+  icon: typeof RabbitIcon
+  label: string
+  value: string
+  note: string
+  tone?: "neutral" | "negative" | "attention"
+}) {
+  const toneClass =
+    tone === "negative"
+      ? "text-destructive"
+      : tone === "attention"
+        ? "text-accent"
+        : "text-primary"
+
+  return (
+    <div className="flex min-h-24 items-start gap-3 px-4 py-4 sm:px-5">
+      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
+        <Icon className={`size-4 ${toneClass}`} />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
+        <p className={`mt-1 font-display text-2xl font-semibold leading-none tabular-nums ${toneClass}`}>{value}</p>
+        <p className="mt-2 text-xs leading-4 text-muted-foreground">{note}</p>
+      </div>
+    </div>
   )
 }

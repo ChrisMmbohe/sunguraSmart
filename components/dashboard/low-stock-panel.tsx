@@ -17,8 +17,7 @@ function toTitleCase(value: string) {
 
 /**
  * Third column of the dashboard's attention row, alongside AttentionPanel.
- * Same Card shell (padding, shadow, hover lift) so the row reads as one
- * cohesive section rather than two different card styles side by side.
+ * Shares the dashboard's calm card shell with AttentionPanel.
  * Sourced from FeedType.lowStock(userId) — feed types already at or below
  * their configured reorder threshold — sorted most-depleted first so the
  * top of the list is always the most urgent restock.
@@ -28,9 +27,9 @@ export function LowStockPanel({ items }: { items: LowStockItem[] }) {
   const isEmpty = sorted.length === 0
 
   return (
-    <Card className="p-6 rounded-xl bg-muted/50 shadow-2xl dark:shadow-muted hover:shadow-lg transition-shadow duration-300 border-1">
+    <Card className="h-full rounded-2xl border-border bg-card shadow-sm">
       <CardHeader>
-        <CardTitle className="text-base">Low feed stock</CardTitle>
+        <CardTitle className="font-display text-lg">Low feed stock</CardTitle>
         <CardDescription>Feed types at or below their reorder threshold</CardDescription>
       </CardHeader>
       <CardContent className="space-y-1">
@@ -45,14 +44,14 @@ export function LowStockPanel({ items }: { items: LowStockItem[] }) {
           return (
             <div
               key={item.id}
-              className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 hover:bg-muted/50"
+              className="flex items-center justify-between gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-muted/50"
             >
-              <div className="flex items-center gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950">
                   <Package className="h-4 w-4 text-amber-600" />
                 </div>
-                <div>
-                  <p className="text-sm font-medium leading-tight">{item.name}</p>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium leading-tight">{item.name}</p>
                   <p className="text-xs text-muted-foreground">{toTitleCase(item.category)}</p>
                 </div>
               </div>

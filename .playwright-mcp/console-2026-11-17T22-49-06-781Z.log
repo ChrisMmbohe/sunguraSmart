@@ -1,0 +1,7 @@
+[    1243ms] [WARNING] PostHog not initialized: Missing required environment variables @ http://localhost:3000/_next/static/chunks/instrumentation-client_ts_15a74a80._.js:16
+[    1244ms] [LOG] [Client Instrumentation Hook] Slow execution detected: 26ms (Note: Code download overhead is not included in this measurement) @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:1523
+[    1338ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2300
+[    1661ms] [LOG] [HMR] connected @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2300
+[    2362ms] [WARNING] Clerk: Clerk has been loaded with development keys. Development instances have strict usage limits and should not be used when deploying your application to production. Learn more: https://clerk.com/docs/deployments/overview @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2300
+[    2681ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2300
+[    3329ms] [LOG] [Fast Refresh] done in 753ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2300

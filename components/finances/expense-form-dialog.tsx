@@ -9,10 +9,8 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog"
+import { FormDialogHeader } from "@/components/shared/form-dialog-header"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
@@ -142,25 +140,28 @@ export function ExpenseFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit expense" : "Log an expense"}</DialogTitle>
-          <DialogDescription>
-            {isEditing ? "Update this expense's details." : "Record feed, vet, upkeep, or any other farm cost."}
-          </DialogDescription>
-        </DialogHeader>
-
+      <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:max-w-lg sm:p-6">
+        <FormDialogHeader
+          section="Farm ledger · expenses"
+          title={isEditing ? "Edit expense" : "Log an expense"}
+          description={isEditing ? "Update this expense's details." : "Record feed, vet, upkeep, or any other farm cost."}
+        />
         {loading ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Loading expense…</p>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
+          <form onSubmit={handleSubmit(onSubmit)} className="grid gap-5">
+            <section className="grid gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+              <div>
+                <h3 className="text-sm font-semibold">Expense details</h3>
+                <p className="mt-1 text-xs text-muted-foreground">Describe the cost and how it was paid.</p>
+              </div>
             <div className="grid gap-1.5">
               <Label htmlFor="description">Description</Label>
               <Input id="description" placeholder="e.g. 3 bags of pellets" {...register("description")} />
               {errors.description && <p className="text-xs text-red-600">{errors.description.message}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>Category</Label>
                 <Select value={category} onValueChange={(v) => setValue("category", v as ExpenseCategory)}>
@@ -183,7 +184,7 @@ export function ExpenseFormDialog({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="date">Date</Label>
                 <Input id="date" type="date" {...register("date")} />
@@ -210,8 +211,14 @@ export function ExpenseFormDialog({
               <Label htmlFor="vendor">Vendor</Label>
               <Input id="vendor" placeholder="Optional — who was paid" {...register("vendor")} />
             </div>
+            </section>
 
-            <div className="grid grid-cols-2 gap-4">
+            <section className="grid gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+              <div>
+                <h3 className="text-sm font-semibold">Related records</h3>
+                <p className="mt-1 text-xs text-muted-foreground">Connect this expense to a rabbit or feed inventory item.</p>
+              </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>Related rabbit</Label>
                 <Select value={relatedRabbit || NONE} onValueChange={(v) => setValue("relatedRabbit", v)}>
@@ -250,6 +257,7 @@ export function ExpenseFormDialog({
               <Label htmlFor="expense-notes">Notes</Label>
               <Textarea id="expense-notes" rows={2} placeholder="Optional details…" {...register("notes")} />
             </div>
+            </section>
 
             {formError && <p className="text-sm text-red-600">{formError}</p>}
 

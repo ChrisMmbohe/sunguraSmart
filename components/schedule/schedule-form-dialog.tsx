@@ -9,10 +9,8 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog"
+import { FormDialogHeader } from "@/components/shared/form-dialog-header"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
@@ -120,126 +118,117 @@ export function ScheduleFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit schedule item" : "Add schedule item"}</DialogTitle>
-          <DialogDescription>
-            {isEditing
-              ? "Update this task's details, or change its status directly."
-              : "Create a one-time or recurring task for the farm or a specific rabbit."}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:max-w-lg sm:p-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-5">
+          <FormDialogHeader
+            section="Farm schedule"
+            title={isEditing ? "Edit schedule item" : "Add schedule item"}
+            description={
+              isEditing
+                ? "Update this task's details, or change its status directly."
+                : "Create a one-time or recurring task for the farm or a specific rabbit."
+            }
+          />
 
-        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
-          <div className="grid gap-1.5">
-            <Label htmlFor="title">Title</Label>
-            <Input id="title" placeholder="e.g. Deworm does in cage row B" {...register("title")} />
-            {errors.title && <p className="text-xs text-red-600">{errors.title.message}</p>}
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
+          <section className="grid gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">Task details</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Set what needs doing, when, and for whom.</p>
+            </div>
             <div className="grid gap-1.5">
-              <Label>Type</Label>
-              <Select value={typeValue} onValueChange={(v) => setValue("type", v as ScheduleType)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.values(ScheduleType).map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {toTitleCase(t)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="title">Title</Label>
+              <Input id="title" placeholder="e.g. Deworm does in cage row B" {...register("title")} />
+              {errors.title && <p className="text-xs text-red-600">{errors.title.message}</p>}
             </div>
 
-            <div className="grid gap-1.5">
-              <Label htmlFor="dueDate">Due date</Label>
-              <Input id="dueDate" type="date" {...register("dueDate")} />
-              {errors.dueDate && <p className="text-xs text-red-600">{errors.dueDate.message}</p>}
-            </div>
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label>Rabbit</Label>
-            <Select value={rabbitValue || FARM_WIDE} onValueChange={(v) => setValue("rabbit", v)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={FARM_WIDE}>Farm-wide (no specific rabbit)</SelectItem>
-                {options.rabbits.map((r) => (
-                  <SelectItem key={r.value} value={r.value}>
-                    {r.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="grid gap-1.5">
-              <Label>Repeats</Label>
-              <Select
-                value={recurrenceFrequency}
-                onValueChange={(v) => setValue("recurrenceFrequency", v as RecurrenceFrequency)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.values(RecurrenceFrequency).map((f) => (
-                    <SelectItem key={f} value={f}>
-                      {f === RecurrenceFrequency.NONE ? "One-time" : toTitleCase(f)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {recurrenceFrequency === RecurrenceFrequency.CUSTOM_DAYS && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
-                <Label htmlFor="recurrenceCustomDays">Every N days</Label>
-                <Input
-                  id="recurrenceCustomDays"
-                  type="number"
-                  min={1}
-                  {...register("recurrenceCustomDays")}
-                />
-                {errors.recurrenceCustomDays && (
-                  <p className="text-xs text-red-600">{errors.recurrenceCustomDays.message}</p>
-                )}
+                <Label>Type</Label>
+                <Select value={typeValue} onValueChange={(v) => setValue("type", v as ScheduleType)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.values(ScheduleType).map((t) => (
+                      <SelectItem key={t} value={t}>{toTitleCase(t)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid gap-1.5">
+                <Label htmlFor="dueDate">Due date</Label>
+                <Input id="dueDate" type="date" {...register("dueDate")} />
+                {errors.dueDate && <p className="text-xs text-red-600">{errors.dueDate.message}</p>}
+              </div>
+            </div>
+
+            <div className="grid gap-1.5">
+              <Label>Rabbit</Label>
+              <Select value={rabbitValue || FARM_WIDE} onValueChange={(v) => setValue("rabbit", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={FARM_WIDE}>Farm-wide (no specific rabbit)</SelectItem>
+                  {options.rabbits.map((r) => (
+                    <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </section>
+
+          <section className="grid gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">Timing &amp; notes</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Choose a repeat schedule or add context for the team.</p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <Label>Repeats</Label>
+                <Select value={recurrenceFrequency} onValueChange={(v) => setValue("recurrenceFrequency", v as RecurrenceFrequency)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.values(RecurrenceFrequency).map((f) => (
+                      <SelectItem key={f} value={f}>
+                        {f === RecurrenceFrequency.NONE ? "One-time" : toTitleCase(f)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {recurrenceFrequency === RecurrenceFrequency.CUSTOM_DAYS && (
+                <div className="grid gap-1.5">
+                  <Label htmlFor="recurrenceCustomDays">Every N days</Label>
+                  <Input id="recurrenceCustomDays" type="number" min={1} {...register("recurrenceCustomDays")} />
+                  {errors.recurrenceCustomDays && (
+                    <p className="text-xs text-red-600">{errors.recurrenceCustomDays.message}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {isEditing && (
+              <div className="grid gap-1.5">
+                <Label>Status</Label>
+                <Select value={statusValue} onValueChange={(v) => setValue("status", v as ScheduleStatus)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.values(ScheduleStatus).map((s) => (
+                      <SelectItem key={s} value={s}>{toTitleCase(s)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Prefer the row menu&apos;s &quot;Mark completed&quot; action when possible — it auto-creates the next
+                  occurrence for recurring tasks.
+                </p>
               </div>
             )}
-          </div>
 
-          {isEditing && (
             <div className="grid gap-1.5">
-              <Label>Status</Label>
-              <Select value={statusValue} onValueChange={(v) => setValue("status", v as ScheduleStatus)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.values(ScheduleStatus).map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {toTitleCase(s)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                Prefer the row menu's "Mark completed" action when possible — it auto-creates the next
-                occurrence for recurring tasks.
-              </p>
+              <Label htmlFor="notes">Notes</Label>
+              <Textarea id="notes" rows={3} placeholder="Optional details…" {...register("notes")} />
             </div>
-          )}
-
-          <div className="grid gap-1.5">
-            <Label htmlFor="notes">Notes</Label>
-            <Textarea id="notes" rows={3} placeholder="Optional details…" {...register("notes")} />
-          </div>
+          </section>
 
           {formError && <p className="text-sm text-red-600">{formError}</p>}
 

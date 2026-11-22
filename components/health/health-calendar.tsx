@@ -76,98 +76,100 @@ export function HealthCalendar({
   }
 
   return (
-    <div className="rounded-xl border">
-      <div className="flex items-center justify-between border-b p-3">
-        <div className="flex items-center gap-2">
-          <div className="text-sm font-semibold">
-            {monthAnchor.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+    <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+      <div className="min-w-[680px]">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <div className="flex items-center gap-2">
+            <div className="text-sm font-semibold">
+              {monthAnchor.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+            </div>
+            <span className="text-xs text-muted-foreground">— follow-up dates</span>
           </div>
-          <span className="text-xs text-muted-foreground">— follow-up dates</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setMonthAnchor(startOfMonth(new Date()))}
-            className="h-7 px-2 text-xs"
-          >
-            Today
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-7 w-7"
-            onClick={() => setMonthAnchor((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
-          >
-            <ChevronLeft className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-7 w-7"
-            onClick={() => setMonthAnchor((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
-          >
-            <ChevronRight className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-7 border-b text-center text-xs font-medium text-muted-foreground">
-        {WEEKDAY_LABELS.map((w) => (
-          <div key={w} className="py-2">
-            {w}
-          </div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-7">
-        {days.map((day) => {
-          const inMonth = day.getMonth() === monthAnchor.getMonth()
-          const dayItems = itemsByDay.get(keyFor(day)) ?? []
-          const visible = dayItems.slice(0, 3)
-          const overflow = dayItems.length - visible.length
-
-          return (
-            <div
-              key={day.toISOString()}
-              className={cn(
-                "flex min-h-24 flex-col gap-1 border-b border-r p-1.5 last:border-r-0",
-                !inMonth && "bg-muted/30"
-              )}
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setMonthAnchor(startOfMonth(new Date()))}
+              className="h-7 px-2 text-xs"
             >
-              <span
+              Today
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-7 w-7"
+              onClick={() => setMonthAnchor((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-7 w-7"
+              onClick={() => setMonthAnchor((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-7 border-b text-center text-xs font-medium text-muted-foreground">
+          {WEEKDAY_LABELS.map((w) => (
+            <div key={w} className="py-2">
+              {w}
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-7">
+          {days.map((day) => {
+            const inMonth = day.getMonth() === monthAnchor.getMonth()
+            const dayItems = itemsByDay.get(keyFor(day)) ?? []
+            const visible = dayItems.slice(0, 3)
+            const overflow = dayItems.length - visible.length
+
+            return (
+              <div
+                key={day.toISOString()}
                 className={cn(
-                  "flex h-5 w-5 items-center justify-center rounded-full text-xs",
-                  isSameDay(day, today) && "bg-primary font-semibold text-primary-foreground",
-                  !inMonth && "text-muted-foreground"
+                  "flex min-h-24 flex-col gap-1 border-b border-r p-1.5 last:border-r-0",
+                  !inMonth && "bg-muted/30"
                 )}
               >
-                {day.getDate()}
-              </span>
+                <span
+                  className={cn(
+                    "flex h-5 w-5 items-center justify-center rounded-full text-xs",
+                    isSameDay(day, today) && "bg-primary font-semibold text-primary-foreground",
+                    !inMonth && "text-muted-foreground"
+                  )}
+                >
+                  {day.getDate()}
+                </span>
 
-              <div className="flex flex-col gap-0.5">
-                {visible.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onEventClick(item)}
-                    className="flex items-center gap-1 truncate rounded px-1 py-0.5 text-left text-[11px] hover:bg-muted"
-                    title={`${item.rabbitLabel} — ${item.diseaseName ?? item.type}`}
-                  >
-                    <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dotStyles[item.followUpUrgency])} />
-                    <span className="truncate">{item.rabbitLabel}</span>
-                    {item.diseaseContagious && <AlertTriangle className="h-2.5 w-2.5 shrink-0 text-red-500" />}
-                  </button>
-                ))}
-                {overflow > 0 && (
-                  <Badge variant="secondary" className="w-fit px-1 py-0 text-[10px]">
-                    +{overflow} more
-                  </Badge>
-                )}
+                <div className="flex flex-col gap-0.5">
+                  {visible.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onEventClick(item)}
+                      className="flex items-center gap-1 truncate rounded px-1 py-0.5 text-left text-[11px] hover:bg-muted"
+                      title={`${item.rabbitLabel} — ${item.diseaseName ?? item.type}`}
+                    >
+                      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dotStyles[item.followUpUrgency])} />
+                      <span className="truncate">{item.rabbitLabel}</span>
+                      {item.diseaseContagious && <AlertTriangle className="h-2.5 w-2.5 shrink-0 text-red-500" />}
+                    </button>
+                  ))}
+                  {overflow > 0 && (
+                    <Badge variant="secondary" className="w-fit px-1 py-0 text-[10px]">
+                      +{overflow} more
+                    </Badge>
+                  )}
+                </div>
               </div>
-            </div>
-          )
-        })}
+            )
+          })}
+        </div>
       </div>
     </div>
   )

@@ -15,7 +15,6 @@ import {
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts"
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import {
   Tooltip,
   TooltipContent,
@@ -94,146 +93,190 @@ export function HealthSummaryStats({ analytics }: { analytics: HealthAnalyticsSu
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="grid gap-4">
-        {/* Mirrors the Schedule page's summary row: shared Tile component
-            (icon roundel + colored left accent bar) instead of the
-            Card+Tooltip cards this section used before. */}
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Tile
-            icon={Stethoscope}
-            label="Currently sick"
-            value={String(analytics.currentlySick)}
-            iconClassName="text-red-600"
-            valueClassName="text-red-600"
-            accentClassName="bg-red-500"
-            caption={
-              analytics.currentlyRecovering > 0
-                ? `${analytics.currentlyRecovering} recovering`
-                : undefined
-            }
-          />
-          <Tile
-            icon={ShieldAlert}
-            label="Quarantined"
-            value={String(analytics.currentlyQuarantined)}
-            iconClassName="text-orange-600"
-            valueClassName="text-orange-600"
-            accentClassName="bg-orange-500"
-          />
-          <Tile
-            icon={AlertTriangle}
-            label="Overdue follow-ups"
-            value={String(analytics.overdueFollowUps)}
-            iconClassName="text-amber-600"
-            valueClassName="text-amber-600"
-            accentClassName="bg-amber-500"
-            caption={
-              analytics.overdueFollowUps === 0
-                ? "Nothing overdue"
-                : analytics.dueThisWeekFollowUps > 0
-                ? `${analytics.dueThisWeekFollowUps} more due this week`
-                : undefined
-            }
-          />
-          <Tile
-            icon={Wallet}
-            label="Vet cost this month"
-            value={analytics.costThisMonth.toLocaleString()}
-            iconClassName="text-violet-600"
-            valueClassName="text-violet-600"
-            accentClassName="bg-violet-500"
-            caption={`${analytics.recordsThisMonth} record${analytics.recordsThisMonth === 1 ? "" : "s"}`}
-          />
-        </div>
+      <div className="grid gap-5">
+        <section aria-labelledby="health-snapshot-title">
+          <header className="mb-3">
+            <p className="eyebrow">Health snapshot</p>
+            <h2
+              id="health-snapshot-title"
+              className="mt-1 font-display text-xl font-semibold tracking-tight text-foreground"
+            >
+              Care at a glance
+            </h2>
+          </header>
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
+            <Tile
+              icon={Stethoscope}
+              label="Currently sick"
+              value={String(analytics.currentlySick)}
+              iconClassName="text-red-600"
+              valueClassName="text-red-600"
+              accentClassName="bg-red-500"
+              caption={
+                analytics.currentlyRecovering > 0
+                  ? `${analytics.currentlyRecovering} recovering`
+                  : undefined
+              }
+            />
+            <Tile
+              icon={ShieldAlert}
+              label="Quarantined"
+              value={String(analytics.currentlyQuarantined)}
+              iconClassName="text-orange-600"
+              valueClassName="text-orange-600"
+              accentClassName="bg-orange-500"
+            />
+            <Tile
+              icon={AlertTriangle}
+              label="Overdue follow-ups"
+              value={String(analytics.overdueFollowUps)}
+              iconClassName="text-amber-600"
+              valueClassName="text-amber-600"
+              accentClassName="bg-amber-500"
+              caption={
+                analytics.overdueFollowUps === 0
+                  ? "Nothing overdue"
+                  : analytics.dueThisWeekFollowUps > 0
+                    ? `${analytics.dueThisWeekFollowUps} more due this week`
+                    : undefined
+              }
+            />
+            <Tile
+              icon={Wallet}
+              label="Vet cost this month"
+              value={analytics.costThisMonth.toLocaleString()}
+              iconClassName="text-violet-600"
+              valueClassName="text-violet-600"
+              accentClassName="bg-violet-500"
+              caption={`${analytics.recordsThisMonth} record${analytics.recordsThisMonth === 1 ? "" : "s"}`}
+            />
+          </div>
+        </section>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        {typeChartData.length > 0 && (
-          <Card className="lg:col-span-2">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Records by type</CardTitle>
-              <CardDescription className="text-xs">Trailing 12 months, ranked by volume</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3.5 pb-4">
-              {typeChartData.map((t) => {
-                const Icon = iconForType(t.type)
-                const barPct = maxTypeCount > 0 ? Math.round((t.count / maxTypeCount) * 100) : 0
-                const share = totalTypeCount > 0 ? Math.round((t.count / totalTypeCount) * 100) : 0
-                return (
-                  <Tooltip key={t.type}>
-                    <TooltipTrigger asChild>
-                      <div className="flex cursor-default items-center gap-3">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400">
-                          <Icon className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="mb-1 flex items-baseline justify-between gap-2">
-                            <span className="truncate text-sm font-medium">{t.type}</span>
-                            <span className="shrink-0 text-xs text-muted-foreground">
-                              {t.count} · {share}%
+        {(typeChartData.length > 0 || outcomeChartData.length > 0) && (
+          <section aria-labelledby="health-patterns-title">
+            <header className="mb-3">
+              <p className="eyebrow">Over the last 12 months</p>
+              <h2
+                id="health-patterns-title"
+                className="mt-1 font-display text-xl font-semibold tracking-tight text-foreground"
+              >
+                Care patterns
+              </h2>
+            </header>
+            <div className="grid gap-4 lg:grid-cols-3">
+              {typeChartData.length > 0 && (
+                <Card
+                  className={`rounded-2xl border-border/70 shadow-sm ${
+                    outcomeChartData.length > 0 ? "lg:col-span-2" : "lg:col-span-3"
+                  }`}
+                >
+                  <CardHeader className="pb-3">
+                    <CardTitle className="font-display text-base font-semibold tracking-tight">
+                      Records by type
+                    </CardTitle>
+                    <CardDescription>Ranked by volume</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4 pb-5">
+                    {typeChartData.map((t) => {
+                      const Icon = iconForType(t.type)
+                      const barPct = maxTypeCount > 0 ? Math.round((t.count / maxTypeCount) * 100) : 0
+                      const share = totalTypeCount > 0 ? Math.round((t.count / totalTypeCount) * 100) : 0
+                      return (
+                        <Tooltip key={t.type}>
+                          <TooltipTrigger asChild>
+                            <div className="flex cursor-default items-center gap-3">
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-primary">
+                                <Icon className="h-4 w-4" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="mb-1 flex items-baseline justify-between gap-2">
+                                  <span className="truncate text-sm font-medium">{t.type}</span>
+                                  <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                                    {t.count} <span className="text-muted-foreground/60">/ {share}%</span>
+                                  </span>
+                                </div>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                                  <div
+                                    className="h-full rounded-full bg-primary transition-all duration-500"
+                                    style={{ width: `${barPct}%` }}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-64 text-xs">
+                            <span className="font-medium">
+                              {t.type}: {t.count} record{t.count === 1 ? "" : "s"} ({share}% of all types)
                             </span>
-                          </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                            <div
-                              className="h-full rounded-full bg-gradient-to-r from-blue-500 to-blue-400 transition-all duration-500"
-                              style={{ width: `${barPct}%` }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-64 text-xs">
-                      <span className="font-medium">
-                        {t.type}: {t.count} record{t.count === 1 ? "" : "s"} ({share}% of all types)
-                      </span>
-                      <br />
-                      {descriptionForType(t.type)}
-                    </TooltipContent>
-                  </Tooltip>
-                )
-              })}
-            </CardContent>
-          </Card>
+                            <br />
+                            {descriptionForType(t.type)}
+                          </TooltipContent>
+                        </Tooltip>
+                      )
+                    })}
+                  </CardContent>
+                </Card>
+              )}
+
+              {outcomeChartData.length > 0 && (
+                <Card
+                  className={`rounded-2xl border-border/70 shadow-sm ${
+                    typeChartData.length === 0 ? "lg:col-span-3" : ""
+                  }`}
+                >
+                  <CardHeader className="pb-1">
+                    <CardTitle className="font-display text-base font-semibold tracking-tight">
+                      Case outcomes
+                    </CardTitle>
+                    <CardDescription>Resolved and ongoing records</CardDescription>
+                  </CardHeader>
+                  <CardContent className="h-64 pt-2">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie data={outcomeChartData} dataKey="value" nameKey="name" innerRadius={44} outerRadius={72}>
+                          {outcomeChartData.map((entry) => (
+                            <Cell key={entry.key} fill={OUTCOME_COLORS[entry.key] ?? "#94a3b8"} />
+                          ))}
+                        </Pie>
+                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                        <RechartsTooltip />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </section>
         )}
 
-        {outcomeChartData.length > 0 && (
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Outcomes (trailing 12 months)</CardTitle>
+        {analytics.topDiseases.length > 0 && (
+          <Card className="rounded-2xl border-border/70 shadow-sm">
+            <CardHeader className="pb-3">
+              <p className="eyebrow">All-time</p>
+              <CardTitle className="font-display text-base font-semibold tracking-tight">
+                Common diagnoses
+              </CardTitle>
             </CardHeader>
-            <CardContent className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={outcomeChartData} dataKey="value" nameKey="name" innerRadius={40} outerRadius={70}>
-                    {outcomeChartData.map((entry) => (
-                      <Cell key={entry.key} fill={OUTCOME_COLORS[entry.key] ?? "#94a3b8"} />
-                    ))}
-                  </Pie>
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <RechartsTooltip />
-                </PieChart>
-              </ResponsiveContainer>
+            <CardContent className="grid gap-2 pb-5 sm:grid-cols-2 lg:grid-cols-3">
+              {analytics.topDiseases.map((d) => (
+                <div
+                  key={d.diseaseId}
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-border/70 bg-background px-3 py-2.5"
+                >
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                    {d.isContagious && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-500" />}
+                    <span className="truncate">{d.name}</span>
+                  </span>
+                  <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                    {d.count} cases
+                  </span>
+                </div>
+              ))}
             </CardContent>
           </Card>
         )}
       </div>
-
-      {analytics.topDiseases.length > 0 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Most common diagnoses</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2 pb-4">
-            {analytics.topDiseases.map((d) => (
-              <Badge key={d.diseaseId} variant="secondary" className="gap-1.5 text-xs">
-                {d.name}
-                {d.isContagious && <AlertTriangle className="h-3 w-3 text-red-500" />}
-                <span className="text-muted-foreground">×{d.count}</span>
-              </Badge>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-    </div>
     </TooltipProvider>
   )
 }

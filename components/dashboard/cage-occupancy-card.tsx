@@ -23,7 +23,7 @@ function densityStyles(pct: number) {
   if (pct >= 70) {
     return { accent: "bg-amber-500", icon: "text-amber-600", value: "text-amber-600" }
   }
-  return { accent: "bg-sky-500", icon: "text-sky-600", value: "text-sky-600" }
+  return { accent: "bg-primary", icon: "text-primary", value: "text-primary" }
 }
 
 export function CageOccupancyCard({

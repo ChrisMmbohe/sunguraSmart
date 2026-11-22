@@ -33,15 +33,23 @@ export default async function Page() {
       }
     >
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="min-w-0 overflow-x-hidden">
         <SiteHeader />
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Rabbits</h1>
-            <p className="text-sm text-muted-foreground">
-              Every rabbit on your farm — search, filter, and manage records here.
-            </p>
-          </div>
+        <main className="mx-auto flex min-w-0 w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+          <header className="flex flex-col gap-4 border-b border-border pb-6">
+            <div>
+              <p className="eyebrow flex items-center gap-2">
+                <span className="size-1.5 rounded-full bg-primary" />
+                Herd directory
+              </p>
+              <h1 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
+                Rabbits
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+                Your complete herd record, from identity and housing to health and weight.
+              </p>
+            </div>
+          </header>
 
           {error ? (
             <div className="flex items-center justify-center gap-3 rounded-lg border border-red-300 bg-red-50 p-10 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
@@ -51,7 +59,7 @@ export default async function Page() {
           ) : (
             <RabbitsClient initialData={data} options={options} />
           )}
-        </div>
+        </main>
       </SidebarInset>
     </SidebarProvider>
   )

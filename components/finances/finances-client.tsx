@@ -17,7 +17,7 @@ import { columns } from "@/app/finances/columns"
 import { SaleFormDialog } from "@/components/finances/sale-form-dialog"
 import { ExpenseFormDialog } from "@/components/finances/expense-form-dialog"
 import { DeleteTransactionDialog } from "@/components/finances/delete-transaction-dialog"
-import { FinancesSummaryStats } from "@/components/finances/finances-summary-stats"
+import { FinancesAnalytics, FinancesSummaryStats } from "@/components/finances/finances-summary-stats"
 import { FinancesCalendar } from "@/components/finances/finances-calendar"
 import { CurrencyProvider } from "@/components/providers/currency-provider"
 import { getSaleForEdit, getExpenseForEdit } from "@/app/finances/actions"
@@ -138,73 +138,85 @@ export function FinancesClient({
 
   return (
     <CurrencyProvider currency={currency}>
-      <FinancesSummaryStats analytics={analytics} />
+      <div className="grid gap-8">
+        <FinancesSummaryStats analytics={analytics} />
 
-      <Tabs defaultValue="list" className="gap-4">
-        <div className="flex items-center justify-between">
-          <TabsList>
-            <TabsTrigger value="list" className="gap-1.5">
-              <List className="h-3.5 w-3.5" />
-              List
-            </TabsTrigger>
-            <TabsTrigger value="calendar" className="gap-1.5">
-              <CalendarDays className="h-3.5 w-3.5" />
-              Calendar
-            </TabsTrigger>
-          </TabsList>
+        <Tabs defaultValue="list" className="gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6">
+              <div>
+                <p className="eyebrow">Ledger</p>
+                <h2 className="mt-1 font-display text-xl font-semibold tracking-tight">Transactions</h2>
+              </div>
+              <TabsList>
+                <TabsTrigger value="list" className="gap-1.5">
+                  <List className="h-3.5 w-3.5" />
+                  List
+                </TabsTrigger>
+                <TabsTrigger value="calendar" className="gap-1.5">
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  Calendar
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" className="h-8">
-                <Plus className="mr-2 h-3.5 w-3.5" />
-                Add transaction
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => openCreateSale()}>
-                <ArrowUpCircle className="mr-2 h-3.5 w-3.5 text-emerald-600" />
-                Log a sale
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => openCreateExpense()}>
-                <ArrowDownCircle className="mr-2 h-3.5 w-3.5 text-red-600" />
-                Log an expense
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" className="h-9 w-full sm:w-auto">
+                  <Plus className="mr-2 h-3.5 w-3.5" />
+                  Add transaction
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => openCreateSale()}>
+                  <ArrowUpCircle className="mr-2 h-3.5 w-3.5 text-emerald-600" />
+                  Log a sale
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => openCreateExpense()}>
+                  <ArrowDownCircle className="mr-2 h-3.5 w-3.5 text-red-600" />
+                  Log an expense
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
 
-        <TabsContent value="list">
-          <DataTable
-            columns={columns}
-            data={initialData}
-            searchPlaceholder="Search buyer, vendor, type, notes…"
-            searchableRowAsString={(r) =>
-              [r.counterparty, r.typeLabel, r.notes, r.relatedRabbitLabel, r.relatedFeedTypeLabel, r.paymentMethod]
-                .filter(Boolean)
-                .join(" ")
-            }
-            facets={facets}
-            emptyMessage="No transactions yet — log your first sale or expense to get started."
-            onFilteredRowsChange={setFilteredRows}
-            meta={{
-              onEdit: openEdit,
-              onDelete: (item) => {
-                setDeleteTarget(item)
-                setDeleteOpen(true)
-              },
-            }}
-          />
-        </TabsContent>
+          <TabsContent value="list">
+            <DataTable
+              columns={columns}
+              data={initialData}
+              surfaceVariant="refined"
+              itemLabel="transaction"
+              searchPlaceholder="Search buyer, vendor, type, notes…"
+              searchableRowAsString={(r) =>
+                [r.counterparty, r.typeLabel, r.notes, r.relatedRabbitLabel, r.relatedFeedTypeLabel, r.paymentMethod]
+                  .filter(Boolean)
+                  .join(" ")
+              }
+              facets={facets}
+              emptyMessage="No transactions yet — log your first sale or expense to get started."
+              onFilteredRowsChange={setFilteredRows}
+              meta={{
+                onEdit: openEdit,
+                onDelete: (item) => {
+                  setDeleteTarget(item)
+                  setDeleteOpen(true)
+                },
+              }}
+            />
+          </TabsContent>
 
-        <TabsContent value="calendar">
-          <FinancesCalendar
-            items={filteredRows}
-            onEventClick={openEdit}
-            onAddSale={openCreateSale}
-            onAddExpense={openCreateExpense}
-          />
-        </TabsContent>
-      </Tabs>
+          <TabsContent value="calendar">
+            <FinancesCalendar
+              items={filteredRows}
+              onEventClick={openEdit}
+              onAddSale={openCreateSale}
+              onAddExpense={openCreateExpense}
+            />
+          </TabsContent>
+        </Tabs>
+
+        <FinancesAnalytics analytics={analytics} />
+      </div>
 
       <SaleFormDialog
         open={saleFormOpen}

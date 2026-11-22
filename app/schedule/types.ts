@@ -97,6 +97,6 @@ export interface ScheduleAnalyticsSummary {
   dueThisWeekCount: number
   completedThisMonthCount: number
   /** completed / (completed + missed) over the trailing 90 days, as a percentage */
-  completionRatePct: number
+  completionRatePct: number | null
   byType: ScheduleTypeBreakdown[]
 }

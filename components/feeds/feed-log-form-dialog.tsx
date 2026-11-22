@@ -9,10 +9,8 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog"
+import { FormDialogHeader } from "@/components/shared/form-dialog-header"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
@@ -139,22 +137,26 @@ export function FeedLogFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {isEditing ? "Edit feed log" : direction === "restock" ? "Log a restock" : "Log consumption"}
-          </DialogTitle>
-          <DialogDescription>
-            {isEditing
-              ? "Update this entry — stock on hand is automatically reconciled."
-              : direction === "restock"
-                ? "Record feed brought into inventory."
-                : "Record feed given out to rabbits."}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:max-w-lg sm:p-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-5">
+          <FormDialogHeader
+            section={direction === "restock" ? "Stock intake" : "Daily feed log"}
+            title={isEditing ? "Edit feed log" : direction === "restock" ? "Log a restock" : "Log consumption"}
+            description={
+              isEditing
+                ? "Update this entry — stock on hand is automatically reconciled."
+                : direction === "restock"
+                  ? "Record feed brought into inventory."
+                  : "Record feed given out to rabbits."
+            }
+          />
 
-        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
-          <div className="grid grid-cols-2 gap-4">
+          <section className="grid gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">Movement details</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Choose the feed, quantity, and date for this stock change.</p>
+            </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label>Direction</Label>
               <Select value={direction} onValueChange={(v) => setValue("direction", v as FeedLogDirection)}>
@@ -191,7 +193,7 @@ export function FeedLogFormDialog({
             {errors.feedType && <p className="text-xs text-red-600">{errors.feedType.message}</p>}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="quantity">Quantity</Label>
               <Input id="quantity" type="number" min={0} step="0.01" {...register("quantity")} />
@@ -210,7 +212,13 @@ export function FeedLogFormDialog({
               </div>
             )}
           </div>
+          </section>
 
+          <section className="grid gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">Farm allocation</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Optionally tie this entry to a cage or expense.</p>
+            </div>
           <div className="grid gap-1.5">
             <Label>Cage</Label>
             <Select value={cage || NONE} onValueChange={(v) => setValue("cage", v)}>
@@ -229,7 +237,7 @@ export function FeedLogFormDialog({
           </div>
 
           {direction === "restock" && !isEditing && (
-            <div className="grid gap-2 rounded-lg border p-3">
+            <div className="grid gap-2 rounded-lg border border-border/70 bg-background/60 p-3">
               <div className="flex items-center gap-2">
                 <Checkbox
                   id="recordExpense"
@@ -259,6 +267,7 @@ export function FeedLogFormDialog({
             <Label htmlFor="log-notes">Notes</Label>
             <Textarea id="log-notes" rows={2} placeholder="Optional details…" {...register("notes")} />
           </div>
+          </section>
 
           {formError && <p className="text-sm text-red-600">{formError}</p>}
 

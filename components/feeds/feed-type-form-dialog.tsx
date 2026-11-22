@@ -9,10 +9,8 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog"
+import { FormDialogHeader } from "@/components/shared/form-dialog-header"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -108,24 +106,30 @@ export function FeedTypeFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit feed type" : "New feed type"}</DialogTitle>
-          <DialogDescription>
-            {isEditing
-              ? "Update this feed type's details. Adjust stock via restock/consumption logs where possible — edit it here only to correct a mistake."
-              : "Add a feed type to start tracking its inventory."}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:max-w-lg sm:p-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-5">
+          <FormDialogHeader
+            section="Feed inventory"
+            title={isEditing ? "Edit feed type" : "New feed type"}
+            description={
+              isEditing
+                ? "Update this feed type's details. Adjust stock via restock/consumption logs where possible — edit it here only to correct a mistake."
+                : "Add a feed type to start tracking its inventory."
+            }
+          />
 
-        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
+          <section className="grid gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">Feed details</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Name this feed and choose how it is measured.</p>
+            </div>
           <div className="grid gap-1.5">
             <Label htmlFor="name">Name</Label>
             <Input id="name" placeholder="e.g. Rabbit Pellets - Grower" {...register("name")} />
             {errors.name && <p className="text-xs text-red-600">{errors.name.message}</p>}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label>Category</Label>
               <Select value={category} onValueChange={(v) => setValue("category", v as FeedCategory)}>
@@ -157,8 +161,14 @@ export function FeedTypeFormDialog({
               </Select>
             </div>
           </div>
+          </section>
 
-          <div className="grid grid-cols-2 gap-4">
+          <section className="grid gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">Stock planning</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Set an opening balance, reorder point, and expected usage.</p>
+            </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="stockOnHand">
                 Stock on hand
@@ -182,7 +192,7 @@ export function FeedTypeFormDialog({
             {errors.costPerUnit && <p className="text-xs text-red-600">{errors.costPerUnit.message}</p>}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="consumptionRatePerRabbit">Consumption rate / rabbit</Label>
               <Input
@@ -201,6 +211,7 @@ export function FeedTypeFormDialog({
           <p className="-mt-2 text-xs text-muted-foreground">
             Used to project days-of-stock remaining, e.g. 0.1 kg per rabbit every 1 day.
           </p>
+          </section>
 
           {formError && <p className="text-sm text-red-600">{formError}</p>}
 

@@ -73,9 +73,9 @@ export function ScheduleCalendar({
   }
 
   return (
-    <div className="rounded-xl border shadow-2xl dark:shadow-muted hover:shadow-lg transition-shadow duration-300 border-1">
-      <div className="flex items-center justify-between border-b p-3">
-        <div className="text-sm font-semibold">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
+        <div className="font-display text-base font-semibold tracking-tight sm:text-lg">
           {monthAnchor.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
         </div>
         <div className="flex items-center gap-1">
@@ -92,6 +92,7 @@ export function ScheduleCalendar({
             size="icon"
             className="h-7 w-7"
             onClick={() => setMonthAnchor((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
+            aria-label="Previous month"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </Button>
@@ -100,77 +101,89 @@ export function ScheduleCalendar({
             size="icon"
             className="h-7 w-7"
             onClick={() => setMonthAnchor((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
+            aria-label="Next month"
           >
             <ChevronRight className="h-3.5 w-3.5" />
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-7 border-b text-center text-xs font-medium text-muted-foreground">
-        {WEEKDAY_LABELS.map((w) => (
-          <div key={w} className="py-2">
-            {w}
+      <div className="overflow-x-auto">
+        <div className="min-w-[700px]">
+          <div className="grid grid-cols-7 border-b border-border bg-muted/30 text-center text-[0.6875rem] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+            {WEEKDAY_LABELS.map((w) => (
+              <div key={w} className="py-2.5">
+                {w}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      <div className="grid grid-cols-7">
-        {days.map((day) => {
-          const inMonth = day.getMonth() === monthAnchor.getMonth()
-          const dayItems = itemsByDay.get(keyFor(day)) ?? []
-          const visible = dayItems.slice(0, 3)
-          const overflow = dayItems.length - visible.length
+          <div className="grid grid-cols-7">
+            {days.map((day) => {
+              const inMonth = day.getMonth() === monthAnchor.getMonth()
+              const dayItems = itemsByDay.get(keyFor(day)) ?? []
+              const visible = dayItems.slice(0, 3)
+              const overflow = dayItems.length - visible.length
 
-          return (
-            <div
-              key={day.toISOString()}
-              className={cn(
-                "group relative flex min-h-24 flex-col gap-1 border-b border-r p-1.5 last:border-r-0",
-                !inMonth && "bg-muted/30"
-              )}
-            >
-              <div className="flex items-center justify-between">
-                <span
+              return (
+                <div
+                  key={day.toISOString()}
                   className={cn(
-                    "flex h-5 w-5 items-center justify-center rounded-full text-xs",
-                    isSameDay(day, today) && "bg-primary font-semibold text-primary-foreground",
-                    !inMonth && "text-muted-foreground"
+                    "group relative flex min-h-28 flex-col gap-1 border-b border-r border-border p-2 last:border-r-0",
+                    !inMonth && "bg-muted/20"
                   )}
                 >
-                  {day.getDate()}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onDayClick(day)}
-                  className="hidden h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted group-hover:flex"
-                  aria-label="Add schedule item"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
-              </div>
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={cn(
+                        "flex size-6 items-center justify-center rounded-full text-xs tabular-nums",
+                        isSameDay(day, today) && "bg-primary font-semibold text-primary-foreground",
+                        !inMonth && "text-muted-foreground"
+                      )}
+                    >
+                      {day.getDate()}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onDayClick(day)}
+                      className="flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100"
+                      aria-label={`Add schedule item on ${day.toLocaleDateString()}`}
+                    >
+                      <Plus className="size-3.5" />
+                    </button>
+                  </div>
 
-              <div className="flex flex-col gap-0.5">
-                {visible.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onEventClick(item)}
-                    className="flex items-center gap-1 truncate rounded px-1 py-0.5 text-left text-[11px] hover:bg-muted"
-                    title={item.title}
-                  >
-                    <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dotStyles[item.urgency])} />
-                    <span className="truncate">{item.title}</span>
-                  </button>
-                ))}
-                {overflow > 0 && (
-                  <Badge variant="secondary" className="w-fit px-1 py-0 text-[10px]">
-                    +{overflow} more
-                  </Badge>
-                )}
-              </div>
-            </div>
-          )
-        })}
+                  <div className="flex flex-col gap-1">
+                    {visible.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onEventClick(item)}
+                        className="flex min-w-0 flex-col gap-0.5 rounded-md border border-transparent px-1.5 py-1 text-left transition-colors hover:border-border hover:bg-card"
+                        title={item.title}
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className={cn("size-1.5 shrink-0 rounded-full", dotStyles[item.urgency])} />
+                          <span className="truncate text-[11px] font-medium leading-4">{item.title}</span>
+                        </span>
+                        {item.rabbitLabel && (
+                          <span className="truncate pl-3 text-[10px] leading-3 text-muted-foreground">
+                            {item.rabbitLabel}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                    {overflow > 0 && (
+                      <Badge variant="secondary" className="w-fit px-1.5 py-0 text-[10px]">
+                        +{overflow} more
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </div>
     </div>
   )

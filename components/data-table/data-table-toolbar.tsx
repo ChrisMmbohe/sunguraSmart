@@ -31,6 +31,7 @@ interface DataTableToolbarProps<TData> {
   searchPlaceholder?: string
   facets?: FacetedFilterConfig[]
   actions?: React.ReactNode
+  variant?: "default" | "refined"
 }
 
 function isFacetActive<TData>(table: Table<TData>, columnId: string): boolean {
@@ -45,6 +46,7 @@ export function DataTableToolbar<TData>({
   searchPlaceholder = "Search…",
   facets = [],
   actions,
+  variant = "default",
 }: DataTableToolbarProps<TData>) {
   const isFiltered = table.getState().columnFilters.length > 0 || searchValue.length > 0
 
@@ -53,13 +55,13 @@ export function DataTableToolbar<TData>({
   const activeSecondaryCount = secondaryFacets.filter((f) => isFacetActive(table, f.columnId)).length
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-1 flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         <Input
           placeholder={searchPlaceholder}
           value={searchValue}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => onSearchChange(e.target.value)}
-          className="h-8 w-full sm:w-[260px]"
+          className={variant === "refined" ? "h-9 w-full sm:w-[280px] bg-background" : "h-8 w-full sm:w-[260px]"}
         />
         {primaryFacets.map((facet) => (
           <DataTableFacetedFilter

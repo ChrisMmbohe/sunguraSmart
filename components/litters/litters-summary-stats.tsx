@@ -1,88 +1,101 @@
 "use client";
 
 import * as React from "react";
-import { Baby, Skull, TrendingUp } from "lucide-react";
-import type { LitterAnalyticsSummary, LitterTableData } from "@/app/litters/types";
-import BabyRabbitIcon from "@/components/BabyRabbitIcon";
-import { Tile } from "@/components/shared/tile";
+import { Baby, HeartPulse, Skull, Wheat } from "lucide-react";
+import type { LitterTableData } from "@/app/litters/types";
 
-interface LittersSummaryStatsProps {
-  /** Currently visible (filtered/searched) rows — recomputed live via DataTable's onFilteredRowsChange. */
-  filteredRows: LitterTableData[];
-  /** Farm-wide, calendar-based figures that aren't derivable from the filtered set (e.g. "this month"). */
-  serverSummary: LitterAnalyticsSummary;
-}
-
-/**
- * Computed entirely from whatever rows are currently visible in the table
- * (post search + facet filters), mirroring RabbitsSummaryStats — so this
- * reflects "just the weaned litters" just as accurately as "every litter".
- *
- * Uses the shared `Tile` component (same one the Rabbits page and the
- * Dashboard's KPI row use) so the card shell, icon roundel, caption
- * placement, and left accent bar are visually identical across pages —
- * no page-scoped tile styling.
- *
- * No horizontal/vertical padding here — the parent page container already
- * supplies `p-4 pt-0`, so this component owns only the grid/gap layout.
- */
-export function LittersSummaryStats({ filteredRows, serverSummary }: LittersSummaryStatsProps) {
+export function LittersSummaryStats({ filteredRows }: { filteredRows: LitterTableData[] }) {
   const stats = React.useMemo(() => {
     const count = filteredRows.length;
     const totalBornAlive = filteredRows.reduce((s, r) => s + r.kitsBornAlive, 0);
     const totalMortality = filteredRows.reduce((s, r) => s + r.mortalityCount, 0);
     const activeCount = filteredRows.filter((r) => r.status === "active").length;
-
     const weanedRows = filteredRows.filter((r) => r.status === "weaned" && r.kitsBornAlive > 0);
-    const weaningSurvivalRate =
-      weanedRows.length > 0
-        ? weanedRows.reduce((s, r) => s + (r.kitsWeaned ?? 0), 0) /
-          weanedRows.reduce((s, r) => s + r.kitsBornAlive, 0)
-        : 0;
-
+    const totalWeaned = weanedRows.reduce((sum, row) => sum + (row.kitsWeaned ?? 0), 0);
+    const totalBornAliveAtWeaning = weanedRows.reduce((sum, row) => sum + row.kitsBornAlive, 0);
     const avgLitterSize = count > 0 ? totalBornAlive / count : 0;
 
-    return { count, avgLitterSize, weaningSurvivalRate, activeCount, totalMortality, totalBornAlive };
+    return {
+      count,
+      activeCount,
+      weanedCount: weanedRows.length,
+      totalBornAlive,
+      totalMortality,
+      avgLitterSize,
+      survivalRate:
+        totalBornAliveAtWeaning > 0 ? (totalWeaned / totalBornAliveAtWeaning) * 100 : null,
+    };
   }, [filteredRows]);
 
   return (
-    <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <Tile
-        icon={BabyRabbitIcon}
-        label="Shown"
-        value={String(stats.count)}
-        caption={`${stats.activeCount} active · avg ${stats.avgLitterSize.toFixed(1)} kits`}
-        iconClassName="text-slate-600"
-        valueClassName="text-slate-600"
-        accentClassName="bg-slate-500"
-      />
-      <Tile
-        icon={TrendingUp}
-        label="Weaning survival"
-        value={`${(stats.weaningSurvivalRate * 100).toFixed(0)}%`}
-        caption="of weaned litters"
-        iconClassName="text-emerald-600"
-        valueClassName="text-emerald-600"
-        accentClassName="bg-emerald-500"
-      />
-      <Tile
-        icon={Skull}
-        label="Mortality"
-        value={String(stats.totalMortality)}
-        caption={`of ${stats.totalBornAlive} born alive`}
-        iconClassName="text-destructive"
-        valueClassName="text-destructive"
-        accentClassName="bg-destructive"
-      />
-      <Tile
-        icon={Baby}
-        label="Born this month"
-        value={String(serverSummary.kitsBornThisMonth)}
-        caption={`${serverSummary.totalLitters} litters all-time`}
-        iconClassName="text-purple-600"
-        valueClassName="text-purple-600"
-        accentClassName="bg-purple-500"
-      />
+    <section
+      aria-label="Visible litter summary"
+      className="overflow-hidden rounded-2xl border border-border bg-card"
+    >
+      <div className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-4 sm:divide-y-0">
+        <LedgerMetric
+          icon={Baby}
+          label="Litters shown"
+          value={String(stats.count)}
+          note={`${stats.activeCount} nursing · ${stats.weanedCount} weaned`}
+        />
+        <LedgerMetric
+          icon={Wheat}
+          label="Kits born alive"
+          value={String(stats.totalBornAlive)}
+          note={stats.count > 0 ? `${stats.avgLitterSize.toFixed(1)} average per litter` : "No litters in view"}
+        />
+        <LedgerMetric
+          icon={Skull}
+          label="Losses after birth"
+          value={String(stats.totalMortality)}
+          note={`of ${stats.totalBornAlive} born alive`}
+          tone={stats.totalMortality > 0 ? "negative" : "neutral"}
+        />
+        <LedgerMetric
+          icon={HeartPulse}
+          label="Weaning survival"
+          value={stats.survivalRate === null ? "—" : `${stats.survivalRate.toFixed(0)}%`}
+          note={
+            stats.weanedCount > 0
+              ? `from ${stats.weanedCount} weaned ${stats.weanedCount === 1 ? "litter" : "litters"}`
+              : "No weaned litters in view"
+          }
+          tone="positive"
+        />
+      </div>
     </section>
+  );
+}
+
+function LedgerMetric({
+  icon: Icon,
+  label,
+  value,
+  note,
+  tone = "neutral",
+}: {
+  icon: typeof Baby;
+  label: string;
+  value: string;
+  note: string;
+  tone?: "neutral" | "positive" | "negative";
+}) {
+  const toneClass =
+    tone === "negative" ? "text-destructive" : tone === "positive" ? "text-primary" : "text-foreground";
+
+  return (
+    <div className="flex min-h-24 items-start gap-3 px-4 py-4 sm:px-5">
+      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
+        <Icon className={`size-4 ${toneClass}`} />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
+        <p className={`mt-1 font-display text-2xl font-semibold leading-none tabular-nums ${toneClass}`}>
+          {value}
+        </p>
+        <p className="mt-2 text-xs leading-4 text-muted-foreground">{note}</p>
+      </div>
+    </div>
   );
 }

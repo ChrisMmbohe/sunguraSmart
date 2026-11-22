@@ -10,10 +10,8 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog"
+import { FormDialogHeader } from "@/components/shared/form-dialog-header"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
@@ -134,18 +132,24 @@ export function HealthRecordFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit health record" : "Log health record"}</DialogTitle>
-          <DialogDescription>
-            {isEditing
-              ? "Update this record's details, treatment, or outcome."
-              : "Record a checkup, illness, injury, vaccination, or treatment."}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:max-w-lg sm:p-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-5">
+          <FormDialogHeader
+            section="Health register"
+            title={isEditing ? "Edit health record" : "Log health record"}
+            description={
+              isEditing
+                ? "Update this record's details, treatment, or outcome."
+                : "Record a checkup, illness, injury, vaccination, or treatment."
+            }
+          />
 
-        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
-          <div className="grid grid-cols-2 gap-4">
+          <section className="grid gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">Case details</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Identify the rabbit and capture the current condition.</p>
+            </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label>Rabbit</Label>
               <Select value={rabbitValue} onValueChange={(v) => setValue("rabbit", v)}>
@@ -170,7 +174,7 @@ export function HealthRecordFormDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label>Type</Label>
               <Select value={typeValue} onValueChange={(v) => setValue("type", v as HealthRecordType)}>
@@ -231,8 +235,14 @@ export function HealthRecordFormDialog({
               </SelectContent>
             </Select>
           </div>
+          </section>
 
-          <div className="grid grid-cols-2 gap-4">
+          <section className="grid gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">Care plan</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Record treatment, costs, and any next steps.</p>
+            </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="medication">Medication</Label>
               <Input id="medication" {...register("medication")} />
@@ -248,7 +258,7 @@ export function HealthRecordFormDialog({
             <Textarea id="treatment" rows={2} {...register("treatment")} />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="cost">Cost</Label>
               <Input id="cost" type="number" min={0} step="0.01" {...register("cost")} />
@@ -267,6 +277,7 @@ export function HealthRecordFormDialog({
             <Label htmlFor="notes">Notes</Label>
             <Textarea id="notes" rows={2} placeholder="Optional details…" {...register("notes")} />
           </div>
+          </section>
 
           {formError && <p className="text-sm text-red-600">{formError}</p>}
 

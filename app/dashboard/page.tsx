@@ -1,8 +1,9 @@
 import type { CSSProperties } from "react"
+import Link from "next/link"
 import { AppSidebar } from "@/components/app-sidebar"
 import { SiteHeader } from "@/components/site-header"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import { Separator } from "@/components/ui/separator"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { RevenueExpenseChart, PopulationByBreedChart } from "@/components/dashboard/dashboard-charts"
@@ -14,6 +15,8 @@ import {
 import { LowStockPanel, type LowStockItem } from "@/components/dashboard/low-stock-panel"
 import { CageOccupancyCard } from "@/components/dashboard/cage-occupancy-card"
 import {
+  ArrowRight,
+  CalendarClock,
   DollarSign,
   Rabbit as RabbitIcon,
   HeartPulse,
@@ -258,111 +261,148 @@ export default async function Page() {
       <AppSidebar />
       <SidebarInset>
         <SiteHeader />
-        <div className="flex flex-1 flex-col gap-6 p-4 pt-0 md:gap-8">
-          {/* KPI row — each tile renders through the shared Tile shell (see
-              components/shared/tile.tsx), the same one used on the Rabbits
-              page: neutral icon roundel, label-over-caption layout, and a
-              colored accent bar on the left edge carrying the metric's
-              color instead of tinting the icon circle itself. Unlike the
-              Rabbits tiles, captions here can carry their own colored
-              segments and wrap onto a second line where useful. */}
-          <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-            <StatCard
-              label="Total Rabbits"
-              value={stats.population.total.toLocaleString()}
-              icon={RabbitIcon}
-              iconClassName="text-slate-600"
-              valueClassName="text-slate-600"
-              accentClassName="bg-slate-500"
-              caption={
-                <>
-                  <span className="font-medium text-emerald-600">{stats.population.active} active</span>
-                  {stats.population.quarantined > 0 && (
-                    <>
-                      {" · "}
-                      <span className="text-amber-600">{stats.population.quarantined} quarantined</span>
-                    </>
-                  )}
-                </>
-              }
-            />
-            <StatCard
-              label="Breeding Success"
-              value={`${stats.breeding.kindlingRatePct.toFixed(0)}%`}
-              icon={HeartPulse}
-              iconClassName="text-pink-600"
-              valueClassName="text-pink-600"
-              accentClassName="bg-pink-500"
-              caption={
-                <>
-                  {stats.breeding.weaningSurvivalRatePct.toFixed(0)}% weaning survival ·{" "}
-                  {stats.breeding.avgLitterSize.toFixed(1)} kits avg
-                </>
-              }
-            />
-            <StatCard
-              label="Revenue"
-              value={kes.format(stats.financial.revenue)}
-              icon={DollarSign}
-              iconClassName="text-emerald-600"
-              valueClassName="text-emerald-600"
-              accentClassName="bg-emerald-500"
-              caption={
-                <>
-                  Profit:{" "}
-                  <span className={stats.financial.profit >= 0 ? "font-medium text-emerald-600" : "font-medium text-red-600"}>
-                    {kes.format(Math.abs(stats.financial.profit))}
-                  </span>{" "}
-                  ({stats.financial.profitMarginPct.toFixed(0)}% margin)
-                </>
-              }
-            />
-            <StatCard
-              label="Health Alerts"
-              value={String(stats.health.sick)}
-              icon={AlertTriangle}
-              iconClassName="text-red-600"
-              valueClassName="text-red-600"
-              accentClassName="bg-red-500"
-              caption={stats.health.sick === 0 ? "All rabbits healthy" : "rabbits need attention"}
-            />
-            <StatCard
-              label="Active Litters"
-              value={String(stats.breeding.activeLitters)}
-              icon={Baby}
-              iconClassName="text-purple-600"
-              valueClassName="text-purple-600"
-              accentClassName="bg-purple-500"
-              caption={`${stats.breeding.kitsBornThisMonth} kits born this month`}
-            />
-            <StatCard
-              label="Feed Efficiency"
-              value={stats.feed.gramsPerRabbitPerDay.toFixed(0)}
-              icon={Utensils}
-              iconClassName="text-amber-600"
-              valueClassName="text-amber-600"
-              accentClassName="bg-amber-500"
-              caption="g pellets / rabbit / day (30-day avg)"
-            />
-            <StatCard
-              label="Mortality Rate"
-              value={`${stats.health.mortalityRatePct.toFixed(1)}%`}
-              icon={Skull}
-              iconClassName="text-destructive"
-              valueClassName="text-destructive"
-              accentClassName="bg-destructive"
-              caption="trailing 30 days"
-            />
-            <CageOccupancyCard {...stats.cages} />
+        <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-8 px-4 py-6 sm:px-6 lg:px-8">
+          <header className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="eyebrow flex items-center gap-2">
+                <span className="size-1.5 rounded-full bg-primary" />
+                {new Date().toLocaleDateString("en-KE", {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
+                })}
+              </p>
+              <h1 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
+                Farm overview
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+                A clear view of your herd, production, and day-to-day operations.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm" variant="outline">
+                <Link href="/schedule">
+                  <CalendarClock className="mr-2 size-4" />
+                  Review schedule
+                </Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link href="/reports">
+                  Explore reports
+                  <ArrowRight className="ml-2 size-4" />
+                </Link>
+              </Button>
+            </div>
+          </header>
+
+          <section aria-labelledby="snapshot-heading" className="space-y-4">
+            <div>
+              <p className="eyebrow">At a glance</p>
+              <h2 id="snapshot-heading" className="mt-1 font-display text-xl font-semibold tracking-tight">
+                Farm snapshot
+              </h2>
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:gap-4">
+              <StatCard
+                label="Total Rabbits"
+                value={stats.population.total.toLocaleString()}
+                icon={RabbitIcon}
+                iconClassName="text-primary"
+                valueClassName="text-primary"
+                accentClassName="bg-primary"
+                caption={
+                  <>
+                    <span className="font-medium text-primary">{stats.population.active} active</span>
+                    {stats.population.quarantined > 0 && (
+                      <>
+                        {" · "}
+                        <span className="text-amber-600">{stats.population.quarantined} quarantined</span>
+                      </>
+                    )}
+                  </>
+                }
+              />
+              <StatCard
+                label="Breeding Success"
+                value={`${stats.breeding.kindlingRatePct.toFixed(0)}%`}
+                icon={HeartPulse}
+                iconClassName="text-accent"
+                valueClassName="text-accent"
+                accentClassName="bg-accent"
+                caption={
+                  <>
+                    {stats.breeding.weaningSurvivalRatePct.toFixed(0)}% weaning survival ·{" "}
+                    {stats.breeding.avgLitterSize.toFixed(1)} kits avg
+                  </>
+                }
+              />
+              <StatCard
+                label="Revenue"
+                value={kes.format(stats.financial.revenue)}
+                icon={DollarSign}
+                iconClassName="text-primary"
+                valueClassName="text-primary"
+                accentClassName="bg-primary"
+                caption={
+                  <>
+                    Profit:{" "}
+                    <span
+                      className={
+                        stats.financial.profit >= 0
+                          ? "font-medium text-primary"
+                          : "font-medium text-destructive"
+                      }
+                    >
+                      {kes.format(Math.abs(stats.financial.profit))}
+                    </span>{" "}
+                    ({stats.financial.profitMarginPct.toFixed(0)}% margin)
+                  </>
+                }
+              />
+              <StatCard
+                label="Health Alerts"
+                value={String(stats.health.sick)}
+                icon={AlertTriangle}
+                iconClassName="text-destructive"
+                valueClassName="text-destructive"
+                accentClassName="bg-destructive"
+                caption={stats.health.sick === 0 ? "All rabbits healthy" : "rabbits need attention"}
+              />
+              <StatCard
+                label="Active Litters"
+                value={String(stats.breeding.activeLitters)}
+                icon={Baby}
+                iconClassName="text-accent"
+                valueClassName="text-accent"
+                accentClassName="bg-accent"
+                caption={`${stats.breeding.kitsBornThisMonth} kits born this month`}
+              />
+              <StatCard
+                label="Feed Efficiency"
+                value={stats.feed.gramsPerRabbitPerDay.toFixed(0)}
+                icon={Utensils}
+                iconClassName="text-accent"
+                valueClassName="text-accent"
+                accentClassName="bg-accent"
+                caption="g pellets / rabbit / day (30-day avg)"
+              />
+              <StatCard
+                label="Mortality Rate"
+                value={`${stats.health.mortalityRatePct.toFixed(1)}%`}
+                icon={Skull}
+                iconClassName="text-destructive"
+                valueClassName="text-destructive"
+                accentClassName="bg-destructive"
+                caption="trailing 30 days"
+              />
+              <CageOccupancyCard {...stats.cages} />
+            </div>
           </section>
 
-          <Separator />
-
-          {/* Analytics row */}
-          <section className="grid gap-4 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle className="text-base">Revenue vs. expenses</CardTitle>
+          <section aria-label="Farm performance" className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(19rem,0.8fr)]">
+            <Card className="rounded-2xl border-border shadow-sm">
+              <CardHeader className="pb-0">
+                <CardTitle className="font-display text-lg">Revenue vs. expenses</CardTitle>
                 <CardDescription>Last 6 months</CardDescription>
               </CardHeader>
               <CardContent>
@@ -370,10 +410,10 @@ export default async function Page() {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Population by breed</CardTitle>
-                <CardDescription>{stats.population.total} active rabbits</CardDescription>
+            <Card className="rounded-2xl border-border shadow-sm">
+              <CardHeader className="pb-0">
+                <CardTitle className="font-display text-lg">Population by breed</CardTitle>
+                <CardDescription>{stats.population.total} rabbits recorded</CardDescription>
               </CardHeader>
               <CardContent>
                 <PopulationByBreedChart data={stats.population.byBreed} />
@@ -381,12 +421,8 @@ export default async function Page() {
             </Card>
           </section>
 
-          {/* Attention row — AttentionPanel (breedings due + upcoming
-              schedule) takes the first two columns; LowStockPanel fills
-              the third, using the same Card shell so the row reads as one
-              cohesive section rather than a 2-up row with dead space. */}
-          <section className="grid gap-4 lg:grid-cols-3">
-            <div className="lg:col-span-2">
+          <section aria-label="Items needing attention" className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(19rem,0.8fr)]">
+            <div>
               <AttentionPanel
                 dueBreedings={stats.attention.dueBreedings}
                 upcomingSchedule={stats.attention.upcomingSchedule}
@@ -394,7 +430,7 @@ export default async function Page() {
             </div>
             <LowStockPanel items={stats.feed.lowStock} />
           </section>
-        </div>
+        </main>
       </SidebarInset>
     </SidebarProvider>
   )

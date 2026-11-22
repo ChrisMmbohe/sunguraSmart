@@ -3,7 +3,7 @@
 import { Printer } from "lucide-react"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import type { CageCardData } from "@/app/cage-cards/types"
+import type { CageCardData } from "@/app/cagecards/types"
 
 export function CagePrintDialog({
   open,

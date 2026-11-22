@@ -7,34 +7,19 @@ import { AlertTriangle } from "lucide-react";
 import {
   getLittersForTable,
   getBreedingsAvailableForLitter,
-  getLitterAnalyticsSummary,
 } from "@/lib/litters-data-fetcher";
 import { LittersClient } from "@/components/litters/litters-client";
-import type { BreedingOption, LitterAnalyticsSummary, LitterTableData } from "./types";
+import type { BreedingOption, LitterTableData } from "./types";
 
 export default async function LittersPage() {
   let data: LitterTableData[] = [];
   let breedingOptions: BreedingOption[] = [];
-  let analyticsSummary: LitterAnalyticsSummary = {
-    totalLitters: 0,
-    activeLitters: 0,
-    weanedLitters: 0,
-    avgLitterSize: 0,
-    avgWeaningSurvivalRate: 0,
-    kitsBornThisMonth: 0,
-    totalKitsBornAlive: 0,
-    totalKitsBornDead: 0,
-    totalMortality: 0,
-    totalWeaned: 0,
-    stillbirthRatePct: 0,
-  };
   let error: string | null = null;
 
   try {
-    ;[data, breedingOptions, analyticsSummary] = await Promise.all([
+    ;[data, breedingOptions] = await Promise.all([
       getLittersForTable(),
       getBreedingsAvailableForLitter(),
-      getLitterAnalyticsSummary(),
     ]);
   } catch (err) {
     error = err instanceof Error ? err.message : String(err);
@@ -50,25 +35,31 @@ export default async function LittersPage() {
       }
     >
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="min-w-0 overflow-x-hidden">
         <SiteHeader />
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Litters</h1>
-            <p className="text-sm text-muted-foreground">
-              Track kindlings, mortality, and weaning across every breeding pair on the farm.
+        <main className="mx-auto flex min-w-0 w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+          <header className="border-b border-border pb-6">
+            <p className="eyebrow flex items-center gap-2">
+              <span className="size-1.5 rounded-full bg-primary" />
+              Kindling &amp; outcomes
             </p>
-          </div>
+            <h1 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
+              Litters
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+              Follow each litter from kindling through nursing, losses, and weaning.
+            </p>
+          </header>
 
           {error ? (
-            <div className="flex items-center justify-center gap-3 rounded-lg border border-red-300 bg-red-50 p-10 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
+            <div className="flex items-center justify-center gap-3 rounded-xl border border-red-300 bg-red-50 p-6 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400 sm:p-10">
               <AlertTriangle className="h-5 w-5 shrink-0" />
               Error loading data: {error}. Check your database connection.
             </div>
           ) : (
-            <LittersClient initialData={data} breedingOptions={breedingOptions} analyticsSummary={analyticsSummary} />
+            <LittersClient initialData={data} breedingOptions={breedingOptions} />
           )}
-        </div>
+        </main>
       </SidebarInset>
     </SidebarProvider>
   );

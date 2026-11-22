@@ -80,7 +80,7 @@ export function RabbitsClient({
       {
         columnId: "gender",
         title: "Gender",
-        priority: "primary",
+        priority: "secondary",
         options: [
           { label: "Doe", value: Gender.FEMALE },
           { label: "Buck", value: Gender.MALE },
@@ -103,12 +103,13 @@ export function RabbitsClient({
   )
 
   return (
-    <>
+    <div className="flex min-w-0 w-full flex-col gap-4">
       <RabbitsSummaryStats rabbits={filteredRows} />
 
       <DataTable
         columns={columns}
         data={initialData}
+        surfaceVariant="refined"
         searchPlaceholder="Search tag, name, color, source farm…"
         searchableRowAsString={(r) =>
           [r.tagNumber, r.name, r.color, r.markings, r.sourceFarm, r.notes, r.breedName, r.cageLabel]
@@ -187,6 +188,6 @@ export function RabbitsClient({
         targetStatus={statusChangeTarget}
         onConfirmed={refresh}
       />
-    </>
+    </div>
   )
 }

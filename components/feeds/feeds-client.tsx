@@ -19,7 +19,7 @@ import { FeedLogFormDialog } from "@/components/feeds/feed-log-form-dialog"
 import { FeedTypeFormDialog } from "@/components/feeds/feed-type-form-dialog"
 import { DeleteFeedLogDialog } from "@/components/feeds/delete-feed-log-dialog"
 import { DeleteFeedTypeDialog } from "@/components/feeds/delete-feed-type-dialog"
-import { FeedsSummaryStats } from "@/components/feeds/feeds-summary-stats"
+import { FeedsAnalytics, FeedsSummaryStats } from "@/components/feeds/feeds-summary-stats"
 import { CurrencyProvider } from "@/components/providers/currency-provider"
 import { FeedCategory } from "@/types/enums"
 import type {
@@ -133,90 +133,121 @@ export function FeedsClient({
 
   return (
     <CurrencyProvider currency={currency}>
-      <FeedsSummaryStats analytics={analytics} />
+      <section aria-labelledby="feed-summary-heading" className="space-y-4">
+        <div>
+          <p className="eyebrow">Stock position</p>
+          <h2 id="feed-summary-heading" className="mt-1 font-display text-xl font-semibold tracking-tight">
+            At a glance
+          </h2>
+        </div>
+        <FeedsSummaryStats analytics={analytics} />
+      </section>
 
       {analytics.lowStockItems.length > 0 && (
-        <div className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-400">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div className="text-sm">
-            <span className="font-medium">
-              {analytics.lowStockItems.length} feed type{analytics.lowStockItems.length === 1 ? "" : "s"} at or
-              below reorder level:
-            </span>{" "}
-            {analytics.lowStockItems.map((i) => `${i.name} (${i.stockOnHand} ${i.unit})`).join(", ")}
+        <div className="flex items-start gap-3 rounded-xl border border-amber-300/70 bg-amber-50/70 p-4 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium">
+              {analytics.lowStockItems.length} feed type{analytics.lowStockItems.length === 1 ? "" : "s"} need
+              {analytics.lowStockItems.length === 1 ? "s" : ""} a restock
+            </p>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {analytics.lowStockItems.map((item) => (
+                <li
+                  key={item.id}
+                  className="rounded-full border border-amber-700/15 bg-background/70 px-2.5 py-1 text-xs tabular-nums dark:border-amber-300/20"
+                >
+                  {item.name} · {item.stockOnHand} {item.unit}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       )}
 
-      <Tabs defaultValue="inventory" className="gap-4">
-        <div className="flex items-center justify-between">
-          <TabsList className="rounded-xl bg-muted/50 hover:shadow-lg transition-shadow duration-300 border-1 border-border shadow-2xl dark:shadow-muted">
-            <TabsTrigger value="inventory">Inventory</TabsTrigger>
-            <TabsTrigger value="log">Log</TabsTrigger>
-          </TabsList>
-
+      <section aria-labelledby="feed-records-heading" className="space-y-4">
+        <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="eyebrow">Stock &amp; activity</p>
+            <h2 id="feed-records-heading" className="mt-1 font-display text-xl font-semibold tracking-tight">
+              Feed records
+            </h2>
+          </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="sm" className="h-8">
-                <Plus className="mr-2 h-3.5 w-3.5" />
-                Add
+              <Button className="w-full sm:w-auto">
+                <Plus className="size-4" />
+                Add to feed records
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={openCreateFeedType}>
-                <PackagePlus className="mr-2 h-3.5 w-3.5 text-blue-600" />
+                <PackagePlus className="mr-2 size-4 text-primary" />
                 New feed type
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => openCreateLog("restock")}>
-                <ArrowUpCircle className="mr-2 h-3.5 w-3.5 text-emerald-600" />
+                <ArrowUpCircle className="mr-2 size-4 text-emerald-600" />
                 Log a restock
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => openCreateLog("consumption")}>
-                <ArrowDownCircle className="mr-2 h-3.5 w-3.5 text-amber-600" />
+                <ArrowDownCircle className="mr-2 size-4 text-amber-600" />
                 Log consumption
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
 
-        <TabsContent value="inventory">
-          <DataTable
-            columns={feedTypeColumns}
-            data={initialFeedTypes}
-            searchPlaceholder="Search feed types…"
-            searchableRowAsString={(r) => [r.name, r.category, r.unit].filter(Boolean).join(" ")}
-            facets={feedTypeFacets}
-            emptyMessage="No feed types yet — add your first one to start tracking stock."
-            meta={{
-              onEditFeedType: openEditFeedType,
-              onDeleteFeedType: (row) => {
-                setDeleteFeedTypeTarget(row)
-                setDeleteFeedTypeOpen(true)
-              },
-            }}
-          />
-        </TabsContent>
+        <Tabs defaultValue="inventory" className="gap-4">
+          <TabsList className="grid h-10 w-full grid-cols-2 rounded-xl bg-muted/70 p-1 sm:inline-grid sm:w-auto">
+            <TabsTrigger value="inventory" className="px-5">Inventory</TabsTrigger>
+            <TabsTrigger value="log" className="px-5">Activity log</TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="log">
-          <DataTable
-            columns={feedLogColumns}
-            data={initialLogs}
-            searchPlaceholder="Search feed type, category, cage, notes…"
-            searchableRowAsString={(r) =>
-              [r.feedTypeLabel, r.category, r.cageLabel, r.notes, r.direction].filter(Boolean).join(" ")
-            }
-            facets={logFacets}
-            emptyMessage="No feed logs yet — record a restock or consumption entry to get started."
-            meta={{
-              onEditLog: openEditLog,
-              onDeleteLog: (row) => {
-                setDeleteLogTarget(row)
-                setDeleteLogOpen(true)
-              },
-            }}
-          />
-        </TabsContent>
-      </Tabs>
+          <TabsContent value="inventory" className="mt-0">
+            <DataTable
+              columns={feedTypeColumns}
+              data={initialFeedTypes}
+              searchPlaceholder="Search feed types…"
+              searchableRowAsString={(r) => [r.name, r.category, r.unit].filter(Boolean).join(" ")}
+              facets={feedTypeFacets}
+              emptyMessage="No feed types yet — add your first one to start tracking stock."
+              surfaceVariant="refined"
+              itemLabel="feed type"
+              meta={{
+                onEditFeedType: openEditFeedType,
+                onDeleteFeedType: (row) => {
+                  setDeleteFeedTypeTarget(row)
+                  setDeleteFeedTypeOpen(true)
+                },
+              }}
+            />
+          </TabsContent>
+
+          <TabsContent value="log" className="mt-0">
+            <DataTable
+              columns={feedLogColumns}
+              data={initialLogs}
+              searchPlaceholder="Search feed type, category, cage, notes…"
+              searchableRowAsString={(r) =>
+                [r.feedTypeLabel, r.category, r.cageLabel, r.notes, r.direction].filter(Boolean).join(" ")
+              }
+              facets={logFacets}
+              emptyMessage="No feed logs yet — record a restock or consumption entry to get started."
+              surfaceVariant="refined"
+              itemLabel="feed entry"
+              meta={{
+                onEditLog: openEditLog,
+                onDeleteLog: (row) => {
+                  setDeleteLogTarget(row)
+                  setDeleteLogOpen(true)
+                },
+              }}
+            />
+          </TabsContent>
+        </Tabs>
+      </section>
+
+      <FeedsAnalytics analytics={analytics} />
 
       <FeedLogFormDialog
         open={logFormOpen}

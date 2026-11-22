@@ -131,62 +131,84 @@ export function HealthClient({
     <>
       <HealthSummaryStats analytics={analytics} />
 
-      <Tabs defaultValue="list" className="gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <TabsList className="rounded-xl bg-muted/50 hover:shadow-lg transition-shadow duration-300 border-1 border-border shadow-2xl dark:shadow-muted">
-            <TabsTrigger value="list" className="gap-1.5">
-              <List className="h-3.5 w-3.5" />
-              List
-            </TabsTrigger>
-            <TabsTrigger value="calendar" className="gap-1.5">
-              <CalendarDays className="h-3.5 w-3.5" />
-              Follow-up calendar
-            </TabsTrigger>
-          </TabsList>
+      <Tabs defaultValue="list" className="gap-5">
+        <section aria-labelledby="health-register-title" className="min-w-0">
+          <header className="mb-4">
+            <p className="eyebrow">Record book</p>
+            <h2
+              id="health-register-title"
+              className="mt-1 font-display text-xl font-semibold tracking-tight text-foreground"
+            >
+              Care history
+            </h2>
+            <p className="mt-1 max-w-2xl text-sm leading-5 text-muted-foreground">
+              Find a case, review its progress, or plan the next follow-up.
+            </p>
+          </header>
 
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="h-8" onClick={() => setDiseaseManagerOpen(true)}>
-              <BookOpen className="mr-2 h-3.5 w-3.5" />
-              Disease catalog
-            </Button>
-            <Button size="sm" className="h-8" onClick={openCreate}>
-              <Plus className="mr-2 h-3.5 w-3.5" />
-              Log health record
-            </Button>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <TabsList className="h-10 w-fit rounded-xl border border-border bg-muted/40 p-1">
+              <TabsTrigger value="list" className="gap-1.5 rounded-lg px-3 text-xs sm:text-sm">
+                <List className="h-3.5 w-3.5" />
+                Records
+              </TabsTrigger>
+              <TabsTrigger value="calendar" className="gap-1.5 rounded-lg px-3 text-xs sm:text-sm">
+                <CalendarDays className="h-3.5 w-3.5" />
+                Follow-ups
+              </TabsTrigger>
+            </TabsList>
+
+            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:flex">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-9"
+                onClick={() => setDiseaseManagerOpen(true)}
+              >
+                <BookOpen className="mr-2 h-3.5 w-3.5" />
+                Disease catalog
+              </Button>
+              <Button size="sm" className="h-9" onClick={openCreate}>
+                <Plus className="mr-2 h-3.5 w-3.5" />
+                Log health record
+              </Button>
+            </div>
           </div>
-        </div>
 
-        <TabsContent value="list">
-          <DataTable
-            columns={columns}
-            data={initialData}
-            searchPlaceholder="Search rabbit, disease, treatment, notes…"
-            searchableRowAsString={(r) =>
-              [r.rabbitLabel, r.diseaseName, r.treatment, r.medication, r.dosage, r.notes, r.type, r.outcome]
-                .filter(Boolean)
-                .join(" ")
-            }
-            facets={facets}
-            emptyMessage="No health records yet — log your first one to get started."
-            onFilteredRowsChange={setFilteredRows}
-            meta={{
-              onEdit: openEdit,
-              onSetOutcome: (item, outcome) => {
-                void setHealthRecordOutcome(item.id, outcome).then((result) => {
-                  if (result.success) refresh()
-                })
-              },
-              onDelete: (item) => {
-                setDeleteTarget(item)
-                setDeleteOpen(true)
-              },
-            }}
-          />
-        </TabsContent>
+          <TabsContent value="list" className="mt-4">
+            <DataTable
+              columns={columns}
+              data={initialData}
+              surfaceVariant="refined"
+              itemLabel="record"
+              searchPlaceholder="Search rabbit, disease, treatment, notes…"
+              searchableRowAsString={(r) =>
+                [r.rabbitLabel, r.diseaseName, r.treatment, r.medication, r.dosage, r.notes, r.type, r.outcome]
+                  .filter(Boolean)
+                  .join(" ")
+              }
+              facets={facets}
+              emptyMessage="No health records yet — log your first one to get started."
+              onFilteredRowsChange={setFilteredRows}
+              meta={{
+                onEdit: openEdit,
+                onSetOutcome: (item, outcome) => {
+                  void setHealthRecordOutcome(item.id, outcome).then((result) => {
+                    if (result.success) refresh()
+                  })
+                },
+                onDelete: (item) => {
+                  setDeleteTarget(item)
+                  setDeleteOpen(true)
+                },
+              }}
+            />
+          </TabsContent>
 
-        <TabsContent value="calendar">
-          <HealthCalendar items={filteredRows} onEventClick={openEdit} />
-        </TabsContent>
+          <TabsContent value="calendar" className="mt-4">
+            <HealthCalendar items={filteredRows} onEventClick={openEdit} />
+          </TabsContent>
+        </section>
       </Tabs>
 
       <HealthRecordFormDialog

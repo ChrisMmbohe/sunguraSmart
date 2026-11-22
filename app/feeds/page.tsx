@@ -53,21 +53,26 @@ export default async function Page() {
       }
     >
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="min-w-0 overflow-x-hidden">
         <SiteHeader />
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Feeds</h1>
-            <p className="text-sm text-muted-foreground">
-              Track feed inventory and every restock or consumption entry — search, filter, and watch stock
-              levels, burn-down, and cost from one place.
+        <main className="mx-auto flex min-w-0 w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+          <header className="border-b border-border pb-6">
+            <p className="eyebrow flex items-center gap-2">
+              <span className="size-1.5 rounded-full bg-primary" />
+              Feed room · stock &amp; use
             </p>
-          </div>
+            <h1 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
+              Feeds
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+              Keep feed supplies, restocks and daily consumption in one clear farm record.
+            </p>
+          </header>
 
           {error ? (
-            <div className="flex items-center justify-center gap-3 rounded-lg border border-red-300 bg-red-50 p-10 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
+            <div className="flex items-center justify-center gap-3 rounded-xl border border-red-300 bg-red-50 p-6 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400 sm:p-10">
               <AlertTriangle className="h-5 w-5 shrink-0" />
-              Error loading data: {error}. Check your database connection.
+              <span>Error loading data: {error}. Check your database connection.</span>
             </div>
           ) : (
             <FeedsClient
@@ -78,7 +83,7 @@ export default async function Page() {
               currency={currency}
             />
           )}
-        </div>
+        </main>
       </SidebarInset>
     </SidebarProvider>
   )

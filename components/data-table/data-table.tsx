@@ -45,6 +45,12 @@ interface DataTableProps<TData, TValue> {
    *  underlying data itself) — lets a summary stats bar above the table
    *  stay in sync with whatever the user is currently looking at. */
   onFilteredRowsChange?: (rows: TData[]) => void
+  /** Use the refined ledger presentation for feature directories. */
+  surfaceVariant?: "default" | "refined"
+  /** Singular name used in the result count. */
+  itemLabel?: string
+  /** Optional sizing or layout class for tables with wider records. */
+  tableClassName?: string
 }
 
 export function DataTable<TData, TValue>({
@@ -57,6 +63,9 @@ export function DataTable<TData, TValue>({
   emptyMessage = "No results.",
   meta,
   onFilteredRowsChange,
+  surfaceVariant = "default",
+  itemLabel = "rabbit",
+  tableClassName,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
@@ -98,8 +107,14 @@ export function DataTable<TData, TValue>({
   }, [filteredRows])
 
   return (
-    <div className="flex flex-col gap-4 ">
-      <div className="shadow-2xl dark:shadow-muted hover:shadow-lg transition-shadow duration-300">
+    <div className="flex min-w-0 w-full flex-col gap-3">
+      <div
+        className={
+          surfaceVariant === "refined"
+            ? "rounded-2xl border border-border bg-card px-3 py-3 sm:px-4"
+            : "shadow-2xl dark:shadow-muted transition-shadow duration-300"
+        }
+      >
       <DataTableToolbar
         table={table}
         searchValue={globalFilter}
@@ -107,15 +122,36 @@ export function DataTable<TData, TValue>({
         searchPlaceholder={searchPlaceholder}
         facets={facets}
         actions={toolbarActions}
+        variant={surfaceVariant}
       />
       </div>
-      <div className="rounded-md shadow-2xl dark:shadow-muted hover:shadow-lg transition-shadow duration-300 border">
-        <Table>
+      <div
+        className={
+          surfaceVariant === "refined"
+            ? "overflow-x-auto rounded-2xl border border-border bg-card"
+            : "rounded-md border shadow-2xl transition-shadow duration-300 dark:shadow-muted"
+        }
+      >
+        <Table className={tableClassName}>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
+              <TableRow
+                key={headerGroup.id}
+                className={
+                  surfaceVariant === "refined"
+                    ? "bg-muted/40 hover:bg-muted/40"
+                    : undefined
+                }
+              >
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
+                  <TableHead
+                    key={header.id}
+                    className={
+                      surfaceVariant === "refined"
+                        ? "h-11 text-[0.6875rem] uppercase tracking-[0.1em] text-muted-foreground"
+                        : undefined
+                    }
+                  >
                     {header.isPlaceholder
                       ? null
                       : flexRender(header.column.columnDef.header, header.getContext())}
@@ -127,7 +163,11 @@ export function DataTable<TData, TValue>({
           <TableBody>
             {table.getRowModel().rows.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && "selected"}
+                  className={surfaceVariant === "refined" ? "[&>td]:py-3 hover:bg-muted/30" : undefined}
+                >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -145,7 +185,7 @@ export function DataTable<TData, TValue>({
           </TableBody>
         </Table>
       </div>
-      <DataTablePagination table={table} />
+      <DataTablePagination table={table} itemLabel={itemLabel} />
     </div>
   )
 }

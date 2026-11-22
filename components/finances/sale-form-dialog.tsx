@@ -10,10 +10,8 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog"
+import { FormDialogHeader } from "@/components/shared/form-dialog-header"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
@@ -139,19 +137,22 @@ export function SaleFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit sale" : "Log a sale"}</DialogTitle>
-          <DialogDescription>
-            {isEditing ? "Update the buyer, items, or amounts." : "Record a sale of rabbits, meat, fur, or manure."}
-          </DialogDescription>
-        </DialogHeader>
-
+      <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:max-w-2xl sm:p-6">
+        <FormDialogHeader
+          section="Farm ledger · income"
+          title={isEditing ? "Edit sale" : "Log a sale"}
+          description={isEditing ? "Update the buyer, items, or amounts." : "Record a sale of rabbits, meat, fur, or manure."}
+        />
         {loading ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Loading sale…</p>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
-            <div className="grid grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit(onSubmit)} className="grid gap-5">
+            <section className="grid gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+              <div>
+                <h3 className="text-sm font-semibold">Buyer &amp; payment</h3>
+                <p className="mt-1 text-xs text-muted-foreground">Capture who bought from the farm and how the sale was paid.</p>
+              </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="buyerName">Buyer name</Label>
                 <Input id="buyerName" placeholder="e.g. James Otieno" {...register("buyerName")} />
@@ -163,7 +164,7 @@ export function SaleFormDialog({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="date">Date</Label>
                 <Input id="date" type="date" {...register("date")} />
@@ -185,10 +186,14 @@ export function SaleFormDialog({
                 </Select>
               </div>
             </div>
+            </section>
 
-            <div className="grid gap-2">
+            <section className="grid gap-3 rounded-xl border border-border/70 bg-muted/20 p-4">
               <div className="flex items-center justify-between">
-                <Label>Items</Label>
+                <div>
+                  <h3 className="text-sm font-semibold">Items sold</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">Add each product or rabbit included in this sale.</p>
+                </div>
                 <Button
                   type="button"
                   variant="outline"
@@ -201,19 +206,20 @@ export function SaleFormDialog({
                 </Button>
               </div>
 
-              <div className="grid gap-2">
+              <div className="grid gap-3">
                 {fields.map((field, index) => {
                   const itemType = watch(`items.${index}.itemType`)
                   const rabbitValue = watch(`items.${index}.rabbit`)
 
                   return (
-                    <div key={field.id} className="grid grid-cols-12 items-start gap-2 rounded-lg border p-2">
-                      <div className="col-span-3">
+                    <div key={field.id} className="grid grid-cols-1 items-start gap-3 rounded-lg border border-border/70 bg-background/60 p-3 sm:grid-cols-12 sm:gap-2">
+                      <div className="grid gap-1.5 sm:col-span-3">
+                        <Label className="text-xs text-muted-foreground">Item type</Label>
                         <Select
                           value={itemType}
                           onValueChange={(v) => setValue(`items.${index}.itemType`, v as SaleItemType)}
                         >
-                          <SelectTrigger className="h-8 text-xs">
+                          <SelectTrigger className="h-9 text-sm">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -227,17 +233,18 @@ export function SaleFormDialog({
                       </div>
 
                       {itemType === SaleItemType.LIVE_RABBIT ? (
-                        <div className="col-span-4">
+                        <div className="grid gap-1.5 sm:col-span-4">
+                          <Label className="text-xs text-muted-foreground">Rabbit</Label>
                           <Select
                             value={rabbitValue || NO_RABBIT}
                             onValueChange={(v) => setValue(`items.${index}.rabbit`, v)}
                           >
-                            <SelectTrigger className="h-8 text-xs">
+                            <SelectTrigger className="h-9 text-sm">
                               <SelectValue placeholder="Select rabbit" />
                             </SelectTrigger>
                             <SelectContent>
                               {options.rabbits.map((r) => (
-                                <SelectItem key={r.value} value={r.value} className="text-xs">
+                                <SelectItem key={r.value} value={r.value}>
                                   {r.label}
                                 </SelectItem>
                               ))}
@@ -248,27 +255,30 @@ export function SaleFormDialog({
                           )}
                         </div>
                       ) : (
-                        <div className="col-span-4">
+                        <div className="grid gap-1.5 sm:col-span-4">
+                          <Label className="text-xs text-muted-foreground">Description</Label>
                           <Input
-                            className="h-8 text-xs"
+                            className="h-9"
                             placeholder="Description"
                             {...register(`items.${index}.description`)}
                           />
                         </div>
                       )}
 
-                      <div className="col-span-2">
+                      <div className="grid gap-1.5 sm:col-span-2">
+                        <Label className="text-xs text-muted-foreground">Quantity</Label>
                         <Input
-                          className="h-8 text-xs"
+                          className="h-9"
                           type="number"
                           min={1}
                           placeholder="Qty"
                           {...register(`items.${index}.quantity`)}
                         />
                       </div>
-                      <div className="col-span-2">
+                      <div className="grid gap-1.5 sm:col-span-2">
+                        <Label className="text-xs text-muted-foreground">Unit price</Label>
                         <Input
-                          className="h-8 text-xs"
+                          className="h-9"
                           type="number"
                           min={0}
                           step="0.01"
@@ -276,12 +286,13 @@ export function SaleFormDialog({
                           {...register(`items.${index}.unitPrice`)}
                         />
                       </div>
-                      <div className="col-span-1 flex justify-end">
+                      <div className="flex justify-end sm:col-span-1 sm:pt-5">
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8"
+                          aria-label={`Remove sale item ${index + 1}`}
                           disabled={fields.length === 1}
                           onClick={() => remove(index)}
                         >
@@ -293,14 +304,14 @@ export function SaleFormDialog({
                 })}
               </div>
               {errors.items?.root && <p className="text-xs text-red-600">{errors.items.root.message}</p>}
-            </div>
+            </section>
 
             <div className="flex items-center justify-end gap-2 border-t pt-3 text-sm">
               <span className="text-muted-foreground">Total</span>
               <span className="text-base font-semibold">{format(total)}</span>
             </div>
 
-            <div className="grid gap-1.5">
+            <div className="grid gap-1.5 rounded-xl border border-border/70 bg-muted/20 p-4">
               <Label htmlFor="sale-notes">Notes</Label>
               <Textarea id="sale-notes" rows={2} placeholder="Optional details…" {...register("notes")} />
             </div>

@@ -21,12 +21,11 @@ import { DataTablePagination } from "@/components/ui/data-table-pagination";
 import { columns } from "./columns";
 import { LittersDataTableToolbar } from "./data-table-toolbar";
 import { LittersSummaryStats } from "@/components/litters/litters-summary-stats";
-import type { BreedingOption, LitterAnalyticsSummary, LitterTableData } from "./types";
+import type { BreedingOption, LitterTableData } from "./types";
 
 interface LittersTableProps {
   data: LitterTableData[];
   breedingOptions: BreedingOption[];
-  analyticsSummary: LitterAnalyticsSummary;
 }
 
 // Global search across the fields a farmer would actually type.
@@ -40,7 +39,7 @@ function globalFilterFn(row: { original: LitterTableData }, _columnId: string, f
     .includes(q);
 }
 
-export function LittersTable({ data, breedingOptions, analyticsSummary }: LittersTableProps) {
+export function LittersTable({ data, breedingOptions }: LittersTableProps) {
   const [sorting, setSorting] = useState<SortingState>([{ id: "kindleDate", desc: true }]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
@@ -71,7 +70,7 @@ export function LittersTable({ data, breedingOptions, analyticsSummary }: Litter
 
   return (
     <div className="space-y-4">
-      <LittersSummaryStats filteredRows={filteredRows} serverSummary={analyticsSummary} />
+      <LittersSummaryStats filteredRows={filteredRows} />
 
       <LittersDataTableToolbar
         table={table}

@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react"
+import { AlertTriangle } from "lucide-react"
 import { AppSidebar } from "@/components/app-sidebar"
 import { SiteHeader } from "@/components/site-header"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import { AlertTriangle } from "lucide-react"
 import { auth } from "@clerk/nextjs/server"
 import { dbConnect, Cage, Rabbit, RabbitStatus, CageStatus } from "@/database"
 import { CageCardsClient } from "@/components/cagecards/cage-cards-client"
@@ -124,23 +124,29 @@ export default async function Page() {
       <AppSidebar />
       <SidebarInset>
         <SiteHeader />
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Cage cards</h1>
-            <p className="text-sm text-muted-foreground">
-              Every cage on your farm — track occupancy, assign rabbits, and print tags.
+        <main className="mx-auto flex min-w-0 w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+          <header className="border-b border-border pb-6">
+            <p className="eyebrow flex items-center gap-2">
+              <span className="size-1.5 rounded-full bg-primary" />
+              Housing &amp; capacity
             </p>
-          </div>
+            <h1 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
+              Cage cards
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+              Keep each space accounted for, from rabbit assignments to the card on the cage door.
+            </p>
+          </header>
 
           {error ? (
-            <div className="flex items-center justify-center gap-3 rounded-lg border border-red-300 bg-red-50 p-10 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
+            <div className="flex items-center justify-center gap-3 rounded-xl border border-red-300 bg-red-50 p-6 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400 sm:p-10">
               <AlertTriangle className="h-5 w-5 shrink-0" />
               Error loading data: {error}. Check your database connection.
             </div>
           ) : (
             <CageCardsClient cages={cages} summary={summary} />
           )}
-        </div>
+        </main>
       </SidebarInset>
     </SidebarProvider>
   )

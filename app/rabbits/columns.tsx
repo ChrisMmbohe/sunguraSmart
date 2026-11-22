@@ -68,18 +68,35 @@ export const columns: ColumnDef<RabbitTableData>[] = [
   {
     accessorKey: "tagNumber",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Rabbit" />,
-    cell: ({ row, table }) => (
-      <button
-        type="button"
-        onClick={() => table.options.meta?.onViewAnalytics(row.original)}
-        className="text-left hover:underline"
-      >
-        <div className="font-medium">{row.original.name || row.original.tagNumber}</div>
-        {row.original.name && (
-          <div className="text-xs text-muted-foreground">#{row.original.tagNumber}</div>
-        )}
-      </button>
-    ),
+    cell: ({ row, table }) => {
+      const rabbit = row.original
+      const displayName = rabbit.name || `Rabbit ${rabbit.tagNumber}`
+      const initials = displayName
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0])
+        .join("")
+        .toUpperCase()
+
+      return (
+        <button
+          type="button"
+          onClick={() => table.options.meta?.onViewAnalytics(rabbit)}
+          className="group flex min-w-[170px] items-center gap-3 text-left"
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-muted font-mono text-xs font-semibold text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+            {initials || "R"}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate font-medium text-foreground group-hover:text-primary">{displayName}</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              #{rabbit.tagNumber}
+              {rabbit.breedName ? ` · ${rabbit.breedName}` : ""}
+            </span>
+          </span>
+        </button>
+      )
+    },
   },
   {
     accessorKey: "breedName",

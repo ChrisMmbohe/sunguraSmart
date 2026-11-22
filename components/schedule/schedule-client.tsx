@@ -129,70 +129,90 @@ export function ScheduleClient({
     <>
       <ScheduleSummaryStats analytics={analytics} />
 
-      <Tabs defaultValue="list" className="gap-4">
-        <div className="flex items-center justify-between ">
-          <TabsList className="rounded-xl bg-muted/50 hover:shadow-lg transition-shadow duration-300 border-1 border-border shadow-2xl dark:shadow-muted">
-            <TabsTrigger value="list" className="gap-1.5">
-              <List className="h-3.5 w-3.5" />
-              List
-            </TabsTrigger>
-            <TabsTrigger value="calendar" className="gap-1.5">
-              <CalendarDays className="h-3.5 w-3.5" />
-              Calendar
-            </TabsTrigger>
-          </TabsList>
+      <section aria-labelledby="schedule-records-title" className="min-w-0">
+        <header className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="eyebrow">Plan &amp; track</p>
+            <h2
+              id="schedule-records-title"
+              className="mt-1 font-display text-xl font-semibold tracking-tight text-foreground"
+            >
+              Tasks &amp; reminders
+            </h2>
+          </div>
+          <p className="max-w-xl text-sm leading-5 text-muted-foreground sm:text-right">
+            Keep the next job in view, whether you prefer a register or a calendar.
+          </p>
+        </header>
 
-          <Button size="sm" className="h-8" onClick={() => openCreate()}>
-            <Plus className="mr-2 h-3.5 w-3.5" />
-            Add schedule item
-          </Button>
-        </div>
+        <Tabs defaultValue="list" className="gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <TabsList className="grid w-full grid-cols-2 rounded-lg border border-border bg-card p-1 shadow-sm sm:inline-flex sm:w-auto">
+              <TabsTrigger value="list" className="gap-1.5">
+                <List className="h-3.5 w-3.5" />
+                List
+              </TabsTrigger>
+              <TabsTrigger value="calendar" className="gap-1.5">
+                <CalendarDays className="h-3.5 w-3.5" />
+                Calendar
+              </TabsTrigger>
+            </TabsList>
 
-        <TabsContent value="list">
-          <DataTable
-            columns={columns}
-            data={initialData}
-            searchPlaceholder="Search title, notes, rabbit…"
-            searchableRowAsString={(r) =>
-              [r.title, r.notes, r.rabbitLabel, r.type, r.status, r.recurrenceLabel].filter(Boolean).join(" ")
-            }
-            facets={facets}
-            emptyMessage="No schedule items yet — add your first task to get started."
-            onFilteredRowsChange={setFilteredRows}
-            meta={{
-              onEdit: openEdit,
-              onComplete: (item) => {
-                void markScheduleCompleted(item.id).then((result) => {
-                  if (result.success) refresh()
-                })
-              },
-              onMissed: (item) => {
-                void markScheduleMissed(item.id).then((result) => {
-                  if (result.success) refresh()
-                })
-              },
-              onCancel: (item) => {
-                void cancelSchedule(item.id).then((result) => {
-                  if (result.success) refresh()
-                })
-              },
-              onReopen: (item) => {
-                void reopenSchedule(item.id).then((result) => {
-                  if (result.success) refresh()
-                })
-              },
-              onDelete: (item) => {
-                setDeleteTarget(item)
-                setDeleteOpen(true)
-              },
-            }}
-          />
-        </TabsContent>
+            <Button size="sm" className="h-9 w-full sm:w-auto" onClick={() => openCreate()}>
+              <Plus className="mr-2 h-3.5 w-3.5" />
+              Add to schedule
+            </Button>
+          </div>
 
-        <TabsContent value="calendar">
-          <ScheduleCalendar items={filteredRows} onDayClick={openCreate} onEventClick={openEdit} />
-        </TabsContent>
-      </Tabs>
+          <TabsContent value="list" className="mt-0">
+            <DataTable
+              columns={columns}
+              data={initialData}
+              surfaceVariant="refined"
+              itemLabel="schedule item"
+              tableClassName="min-w-[760px]"
+              searchPlaceholder="Search title, notes, rabbit…"
+              searchableRowAsString={(r) =>
+                [r.title, r.notes, r.rabbitLabel, r.type, r.status, r.recurrenceLabel].filter(Boolean).join(" ")
+              }
+              facets={facets}
+              emptyMessage="No schedule items yet — add your first task to get started."
+              onFilteredRowsChange={setFilteredRows}
+              meta={{
+                onEdit: openEdit,
+                onComplete: (item) => {
+                  void markScheduleCompleted(item.id).then((result) => {
+                    if (result.success) refresh()
+                  })
+                },
+                onMissed: (item) => {
+                  void markScheduleMissed(item.id).then((result) => {
+                    if (result.success) refresh()
+                  })
+                },
+                onCancel: (item) => {
+                  void cancelSchedule(item.id).then((result) => {
+                    if (result.success) refresh()
+                  })
+                },
+                onReopen: (item) => {
+                  void reopenSchedule(item.id).then((result) => {
+                    if (result.success) refresh()
+                  })
+                },
+                onDelete: (item) => {
+                  setDeleteTarget(item)
+                  setDeleteOpen(true)
+                },
+              }}
+            />
+          </TabsContent>
+
+          <TabsContent value="calendar" className="mt-0">
+            <ScheduleCalendar items={filteredRows} onDayClick={openCreate} onEventClick={openEdit} />
+          </TabsContent>
+        </Tabs>
+      </section>
 
       <ScheduleFormDialog
         open={formOpen}

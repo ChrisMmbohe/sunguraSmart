@@ -12,19 +12,26 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-export function DataTablePagination<TData>({ table }: { table: Table<TData> }) {
+export function DataTablePagination<TData>({
+  table,
+  itemLabel = "rabbit",
+}: {
+  table: Table<TData>
+  itemLabel?: string
+}) {
+  const rowCount = table.getFilteredRowModel().rows.length
+
   return (
-    <div className="flex items-center justify-between px-1 py-2">
-      <div className="text-sm text-muted-foreground">
+    <div className="flex min-w-0 flex-col gap-3 px-1 py-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="shrink-0 text-sm text-muted-foreground">
         {table.getFilteredSelectedRowModel().rows.length > 0 ? (
           <>{table.getFilteredSelectedRowModel().rows.length} selected · </>
         ) : null}
-        {table.getFilteredRowModel().rows.length} rabbit
-        {table.getFilteredRowModel().rows.length === 1 ? "" : "s"}
+        {rowCount} {itemLabel}{rowCount === 1 ? "" : "s"}
       </div>
-      <div className="flex items-center gap-6">
-        <div className="flex items-center gap-2">
-          <p className="text-sm text-muted-foreground">Rows per page</p>
+      <div className="flex min-w-0 flex-wrap items-center gap-3 sm:justify-end sm:gap-4">
+        <div className="hidden items-center gap-2 md:flex">
+          <p className="shrink-0 text-sm text-muted-foreground">Rows per page</p>
           <Select
             value={`${table.getState().pagination.pageSize}`}
             onValueChange={(value: string) => table.setPageSize(Number(value))}

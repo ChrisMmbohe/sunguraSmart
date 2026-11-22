@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Plus, Search } from "lucide-react"
+import { Plus, Search, Warehouse } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import {
@@ -63,87 +63,125 @@ export function CageCardsClient({ cages, summary }: { cages: CageCardData[]; sum
     <>
       <CageCardsSummaryStats summary={summary} />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search label, location, notes…"
-            value={search}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
-            className="h-8 pl-8"
-          />
-        </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-8 w-[140px]">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>All statuses</SelectItem>
-            {Object.values(CageStatus).map((s) => (
-              <SelectItem key={s} value={s} className="capitalize">
-                {s}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="h-8 w-[140px]">
-            <SelectValue placeholder="Type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>All types</SelectItem>
-            {Object.values(CageType).map((t) => (
-              <SelectItem key={t} value={t} className="capitalize">
-                {t.replace(/_/g, " ")}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button
-          size="sm"
-          className="ml-auto h-8"
-          onClick={() => {
-            setEditingCage(undefined)
-            setFormOpen(true)
-          }}
-        >
-          <Plus className="mr-2 h-3.5 w-3.5" />
-          Add cage
-        </Button>
-      </div>
+      <section aria-labelledby="cage-register-title" className="min-w-0">
+        <header className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="eyebrow">Housing register</p>
+            <h2
+              id="cage-register-title"
+              className="mt-1 font-display text-xl font-semibold tracking-tight text-foreground"
+            >
+              Every cage, in its place
+            </h2>
+            <p className="mt-1 text-sm leading-5 text-muted-foreground">
+              {filtered.length} of {cages.length} {cages.length === 1 ? "cage" : "cages"}
+              {search.trim() || statusFilter !== ALL || typeFilter !== ALL ? " shown" : " on your farm"}
+            </p>
+          </div>
+          <Button
+            className="w-full sm:w-auto"
+            onClick={() => {
+              setEditingCage(undefined)
+              setFormOpen(true)
+            }}
+          >
+            <Plus className="size-4" />
+            Add a cage
+          </Button>
+        </header>
 
-      {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-          {cages.length === 0
-            ? "No cages yet — add your first one to get started."
-            : "No cages match your filters."}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filtered.map((cage) => (
-            <CageCard
-              key={cage.id}
-              cage={cage}
-              onEdit={() => {
-                setEditingCage(cage)
-                setFormOpen(true)
-              }}
-              onDelete={() => {
-                setDeleteTarget(cage)
-                setDeleteOpen(true)
-              }}
-              onManageOccupants={() => {
-                setOccupantsCage(cage)
-                setOccupantsOpen(true)
-              }}
-              onPrint={() => {
-                setPrintCage(cage)
-                setPrintOpen(true)
-              }}
+        <div className="mb-5 grid gap-2 rounded-xl border border-border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_160px_160px] sm:p-4">
+          <div className="relative min-w-0">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              aria-label="Search cages"
+              placeholder="Search label, location, or notes"
+              value={search}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
+              className="h-10 pl-9"
             />
-          ))}
+          </div>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="h-10 w-full">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All statuses</SelectItem>
+              {Object.values(CageStatus).map((s) => (
+                <SelectItem key={s} value={s} className="capitalize">
+                  {s.replace(/_/g, " ")}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="h-10 w-full">
+              <SelectValue placeholder="Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All types</SelectItem>
+              {Object.values(CageType).map((t) => (
+                <SelectItem key={t} value={t} className="capitalize">
+                  {t.replace(/_/g, " ")}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-      )}
+
+        {filtered.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border bg-card/60 px-6 py-12 text-center">
+            <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              <Warehouse className="size-5" />
+            </div>
+            <p className="mt-4 font-display text-base font-semibold text-foreground">
+              {cages.length === 0 ? "Your housing register is ready" : "No cages found"}
+            </p>
+            <p className="mx-auto mt-1 max-w-sm text-sm leading-5 text-muted-foreground">
+              {cages.length === 0
+                ? "Add your first cage to track its capacity, location, and rabbit assignments."
+                : "Try another search or clear a filter to see more cages."}
+            </p>
+            {cages.length === 0 && (
+              <Button
+                className="mt-5"
+                onClick={() => {
+                  setEditingCage(undefined)
+                  setFormOpen(true)
+                }}
+              >
+                <Plus className="size-4" />
+                Add your first cage
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {filtered.map((cage) => (
+              <CageCard
+                key={cage.id}
+                cage={cage}
+                onEdit={() => {
+                  setEditingCage(cage)
+                  setFormOpen(true)
+                }}
+                onDelete={() => {
+                  setDeleteTarget(cage)
+                  setDeleteOpen(true)
+                }}
+                onManageOccupants={() => {
+                  setOccupantsCage(cage)
+                  setOccupantsOpen(true)
+                }}
+                onPrint={() => {
+                  setPrintCage(cage)
+                  setPrintOpen(true)
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </section>
 
       <CageFormDialog open={formOpen} onOpenChange={setFormOpen} cage={editingCage} onSaved={refresh} />
       <DeleteCageDialog open={deleteOpen} onOpenChange={setDeleteOpen} cage={deleteTarget} onDeleted={refresh} />

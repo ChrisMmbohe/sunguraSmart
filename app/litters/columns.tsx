@@ -29,11 +29,11 @@ export const columns: ColumnDef<LitterTableData>[] = [
       <button
         type="button"
         onClick={() => table.options.meta?.onEdit(row.original)}
-        className="text-left hover:underline"
+        className="group min-w-[110px] text-left"
       >
-        <div className="font-medium">{row.original.doeName}</div>
+        <div className="font-medium text-foreground group-hover:text-primary">{row.original.doeName}</div>
         {row.original.doeTagNumber && (
-          <div className="text-xs text-muted-foreground">#{row.original.doeTagNumber}</div>
+          <div className="mt-0.5 font-mono text-xs text-muted-foreground">#{row.original.doeTagNumber}</div>
         )}
       </button>
     ),
@@ -43,10 +43,10 @@ export const columns: ColumnDef<LitterTableData>[] = [
     accessorKey: "buckName",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Buck" />,
     cell: ({ row }) => (
-      <div className="flex flex-col">
-        <span>{row.original.buckName}</span>
+      <div className="flex min-w-[110px] flex-col">
+        <span className="font-medium text-foreground">{row.original.buckName}</span>
         {row.original.buckTagNumber && (
-          <span className="text-xs text-muted-foreground">#{row.original.buckTagNumber}</span>
+          <span className="mt-0.5 font-mono text-xs text-muted-foreground">#{row.original.buckTagNumber}</span>
         )}
       </div>
     ),
@@ -55,12 +55,13 @@ export const columns: ColumnDef<LitterTableData>[] = [
   {
     accessorKey: "breedName",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Breed" />,
+    cell: ({ row }) => <span className="text-muted-foreground">{row.original.breedName}</span>,
     filterFn: (row, id, value: string[]) => value.includes(row.original.breedName),
   },
   {
     accessorKey: "kindleDate",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Kindled" />,
-    cell: ({ row }) => formatDate(row.original.kindleDate),
+    cell: ({ row }) => <span className="tabular-nums">{formatDate(row.original.kindleDate)}</span>,
     sortingFn: "datetime",
   },
   {
@@ -69,9 +70,9 @@ export const columns: ColumnDef<LitterTableData>[] = [
     header: ({ column }) => <DataTableColumnHeader column={column} title="Born" />,
     cell: ({ row }) => (
       <div>
-        <span className="tabular-nums font-medium">{row.original.kitsBornAlive}</span>
+        <span className="font-display text-base font-semibold tabular-nums">{row.original.kitsBornAlive}</span>
         {row.original.kitsBornDead > 0 && (
-          <div className="text-xs text-muted-foreground">{row.original.kitsBornDead} stillborn</div>
+          <div className="mt-0.5 text-xs text-muted-foreground">{row.original.kitsBornDead} stillborn</div>
         )}
       </div>
     ),
@@ -84,9 +85,9 @@ export const columns: ColumnDef<LitterTableData>[] = [
     header: ({ column }) => <DataTableColumnHeader column={column} title="Alive now" />,
     cell: ({ row }) => (
       <div>
-        <span className="tabular-nums font-medium text-emerald-600">{row.original.kitsAlive}</span>
+        <span className="font-display text-base font-semibold tabular-nums text-primary">{row.original.kitsAlive}</span>
         {row.original.mortalityCount > 0 && (
-          <div className="text-xs text-red-600">{row.original.mortalityCount} lost</div>
+          <div className="mt-0.5 text-xs text-destructive">{row.original.mortalityCount} lost</div>
         )}
       </div>
     ),
@@ -100,11 +101,11 @@ export const columns: ColumnDef<LitterTableData>[] = [
     header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
     cell: ({ row }) =>
       row.original.status === "weaned" ? (
-        <Badge variant="secondary" className="bg-purple-100 text-purple-700 hover:bg-purple-100">
+        <Badge variant="secondary" className="bg-secondary text-secondary-foreground hover:bg-secondary">
           Weaned
         </Badge>
       ) : (
-        <Badge variant="secondary" className="bg-blue-100 text-blue-700 hover:bg-blue-100">
+        <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/10 dark:bg-primary/15 dark:hover:bg-primary/15">
           Active
         </Badge>
       ),
@@ -122,7 +123,7 @@ export const columns: ColumnDef<LitterTableData>[] = [
       ].filter(Boolean);
       return (
         <div>
-          <span className="tabular-nums font-medium">{row.original.kitsWeaned}</span>
+          <span className="font-display text-base font-semibold tabular-nums">{row.original.kitsWeaned}</span>
           {parts.length > 0 && <div className="text-xs text-muted-foreground">{parts.join(" · ")}</div>}
         </div>
       );

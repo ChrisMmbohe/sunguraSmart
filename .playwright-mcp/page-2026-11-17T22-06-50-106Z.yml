@@ -1,0 +1,175 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e5]:
+      - list [ref=e7]:
+        - listitem [ref=e8]:
+          - link "SS Logo SUNGURA SMART Digital Farm Manager" [ref=e9] [cursor=pointer]:
+            - /url: /
+            - img "SS Logo" [ref=e11]
+            - generic [ref=e12]:
+              - generic [ref=e13]: SUNGURA SMART
+              - generic [ref=e14]: Digital Farm Manager
+      - generic [ref=e15]:
+        - list [ref=e17]:
+          - listitem [ref=e18]:
+            - link "Dashboard" [ref=e19] [cursor=pointer]:
+              - /url: /dashboard
+              - generic [aria-hidden] [ref=e20]: 📊
+          - listitem [ref=e22]:
+            - link "Rabbits" [ref=e23] [cursor=pointer]:
+              - /url: /rabbits
+              - generic [aria-hidden] [ref=e24]: 🐰
+          - listitem [ref=e26]:
+            - link "Breeding" [ref=e27] [cursor=pointer]:
+              - /url: /breeding
+              - generic [aria-hidden] [ref=e28]: 💕
+          - listitem [ref=e30]:
+            - link "Litters" [ref=e31] [cursor=pointer]:
+              - /url: /litters
+              - generic [aria-hidden] [ref=e32]: 🐾
+          - listitem [ref=e34]:
+            - link "Schedule" [ref=e35] [cursor=pointer]:
+              - /url: /schedule
+              - generic [aria-hidden] [ref=e36]: 🗓
+          - listitem [ref=e38]:
+            - link "Health" [ref=e39] [cursor=pointer]:
+              - /url: /health
+              - generic [aria-hidden] [ref=e40]: 🩺
+          - listitem [ref=e42]:
+            - link "Feeds" [ref=e43] [cursor=pointer]:
+              - /url: /feeds
+              - generic [aria-hidden] [ref=e44]: 🌾
+          - listitem [ref=e46]:
+            - link "Finances" [ref=e47] [cursor=pointer]:
+              - /url: /finances
+              - generic [aria-hidden] [ref=e48]: 💰
+          - listitem [ref=e50]:
+            - link "Cage Cards" [ref=e51] [cursor=pointer]:
+              - /url: /cagecards
+              - generic [aria-hidden] [ref=e52]: 📇
+          - listitem [ref=e54]:
+            - link "Reports" [ref=e55] [cursor=pointer]:
+              - /url: /reports
+              - generic [aria-hidden] [ref=e56]: 📈
+        - list [ref=e59]:
+          - listitem [ref=e60]:
+            - link "Online Store" [ref=e61] [cursor=pointer]:
+              - /url: /store
+              - generic [aria-hidden] [ref=e62]: 🛒
+          - listitem [ref=e64]:
+            - link "Market Place" [ref=e65] [cursor=pointer]:
+              - /url: "#"
+              - generic [aria-hidden] [ref=e66]: 🏬
+          - listitem [ref=e68]:
+            - button "More" [ref=e69]
+        - list [ref=e77]:
+          - listitem [ref=e78]:
+            - link "Support" [ref=e79] [cursor=pointer]:
+              - /url: "#"
+              - generic [aria-hidden] [ref=e80]: ⛑️
+          - listitem [ref=e82]:
+            - link "Feedback" [ref=e83] [cursor=pointer]:
+              - /url: "#"
+              - generic [aria-hidden] [ref=e84]: 📝
+    - main [ref=e87]:
+      - generic [ref=e88]:
+        - generic [ref=e89]:
+          - button "Toggle Sidebar" [ref=e90]
+          - navigation "breadcrumb":
+            - list:
+              - listitem
+        - button "Toggle theme" [ref=e93]
+      - generic [ref=e95]:
+        - alert [ref=e96]: You must log in to access that page. Please sign in or create an account to continue.
+        - paragraph [ref=e98]: New — kindle-due alerts now calculate automatically from each breed's gestation period.
+        - generic [ref=e99]:
+          - generic [ref=e100]:
+            - generic [ref=e101]: Built for commercial rabbitries
+            - heading "Every rabbit, tagged, tracked, accounted for." [level=1] [ref=e102]: Every rabbit,tagged, tracked, accounted for.
+            - paragraph [ref=e103]: SunguraSmart replaces the notebook and the spreadsheet with one record per rabbit — breeding history, litters, feed, health, and what it actually earned you.
+            - generic [ref=e104]:
+              - link "Start free trial" [ref=e105] [cursor=pointer]:
+                - /url: /sign-up
+              - link "Book a demo" [ref=e106] [cursor=pointer]:
+                - /url: /book-demo
+            - paragraph [ref=e107]: No card required. Set up your first cage in under five minutes.
+          - generic [ref=e109]:
+            - generic [ref=e111]:
+              - generic [ref=e112]: Sungurasmart / field record
+              - generic [ref=e113]: "#0231"
+            - generic [ref=e114]:
+              - generic [ref=e115]:
+                - paragraph [ref=e116]: Tag
+                - paragraph [ref=e117]: NZW-0231
+              - generic [ref=e118]: Active
+            - generic [ref=e119]:
+              - generic [ref=e120]:
+                - term [ref=e121]: Breed
+                - definition [ref=e122]: New Zealand White
+              - generic [ref=e123]:
+                - term [ref=e124]: Cage
+                - definition [ref=e125]: Row A · 12
+              - generic [ref=e126]:
+                - term [ref=e127]: Weight
+                - definition [ref=e128]: 2.4 kg
+              - generic [ref=e129]:
+                - term [ref=e130]: Kindle due
+                - definition [ref=e131]: 6 days
+            - generic [ref=e132]: weight log
+        - generic [ref=e142]:
+          - text: The lifecycle every record follows
+          - generic [ref=e143]:
+            - generic [ref=e144]:
+              - generic [ref=e145]: "01"
+              - paragraph [ref=e148]: Acquire
+              - paragraph [ref=e149]: Register a rabbit by tag, breed, and source.
+            - generic [ref=e150]:
+              - generic [ref=e151]: "02"
+              - paragraph [ref=e154]: Pair
+              - paragraph [ref=e155]: Match doe and buck, track method and date.
+            - generic [ref=e156]:
+              - generic [ref=e157]: "03"
+              - paragraph [ref=e160]: Kindle
+              - paragraph [ref=e161]: Log litter size and mortality as it happens.
+            - generic [ref=e162]:
+              - generic [ref=e163]: "04"
+              - paragraph [ref=e166]: Wean
+              - paragraph [ref=e167]: Record weaning weight and survival rate.
+            - generic [ref=e168]:
+              - generic [ref=e169]: "05"
+              - paragraph [ref=e172]: Grow
+              - paragraph [ref=e173]: Track weight gain and feed against targets.
+            - generic [ref=e174]:
+              - generic [ref=e175]: "06"
+              - paragraph [ref=e178]: Sell
+              - paragraph [ref=e179]: Close the loop with revenue per rabbit.
+        - generic [ref=e180]:
+          - heading "Four modules. One farm record." [level=2] [ref=e181]
+          - generic [ref=e182]:
+            - generic [ref=e183]:
+              - generic [ref=e184]: Breeding
+              - heading "Pairings that don’t fall through the cracks" [level=3] [ref=e188]
+              - paragraph [ref=e189]: Every pairing gets an expected due date pulled from the breed’s gestation period, with automatic alerts as kindling approaches or passes.
+            - generic [ref=e190]:
+              - generic [ref=e191]: Litters
+              - heading "Mortality and weaning, tracked honestly" [level=3] [ref=e194]
+              - paragraph [ref=e195]: Log losses as they happen and record weaning outcomes — survival rate and average litter size calculate themselves.
+            - generic [ref=e196]:
+              - generic [ref=e197]: Feed & Health
+              - heading "Stock levels and treatments in one place" [level=3] [ref=e207]
+              - paragraph [ref=e208]: Restocks and consumption keep inventory current automatically. Health records update a rabbit’s status the moment you log an outcome.
+            - generic [ref=e209]:
+              - generic [ref=e210]: Finance
+              - heading "Know your margin, not just your revenue" [level=3] [ref=e213]
+              - paragraph [ref=e214]: Sales and expenses roll up into a real profit figure per month — not a spreadsheet you have to rebuild every time.
+        - generic [ref=e216]:
+          - generic [ref=e217]:
+            - heading "Ready to put your farm on record?" [level=2] [ref=e218]
+            - paragraph [ref=e219]: Start free, or have someone walk you through it with your own numbers first.
+          - generic [ref=e220]:
+            - link "Start free trial" [ref=e221] [cursor=pointer]:
+              - /url: /sign-up
+            - link "Book a demo" [ref=e222] [cursor=pointer]:
+              - /url: /book-demo
+  - button "Open Next.js Dev Tools" [ref=e228] [cursor=pointer]
+  - alert [ref=e232]

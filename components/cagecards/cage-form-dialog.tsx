@@ -5,11 +5,9 @@ import { useTransition } from "react"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog"
+import { FormDialogHeader } from "@/components/shared/form-dialog-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -98,19 +96,23 @@ export function CageFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit cage" : "Add cage"}</DialogTitle>
-          <DialogDescription>
-            {isEditing ? "Update this cage's details." : "Register a new cage on your farm."}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:max-w-md sm:p-6">
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <FormDialogHeader
+            section="Housing register"
+            title={isEditing ? "Edit cage" : "Add cage"}
+            description={isEditing ? "Update this cage's details." : "Register a new cage on your farm."}
+          />
           {formError && (
             <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{formError}</p>
           )}
 
+          <section className="space-y-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">Cage details</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Set its identifier, structure, and capacity.</p>
+            </div>
           <div className="space-y-1.5">
             <Label htmlFor="label">Label *</Label>
             <Input
@@ -122,7 +124,7 @@ export function CageFormDialog({
             {fieldErrors.label && <p className="text-xs text-destructive">{fieldErrors.label}</p>}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Type *</Label>
               <Select value={values.type} onValueChange={(v: string) => set("type", v as CageType)}>
@@ -177,7 +179,13 @@ export function CageFormDialog({
               </p>
             </div>
           )}
+          </section>
 
+          <section className="space-y-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">Placement &amp; notes</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Add a location or practical details for the farm team.</p>
+            </div>
           <div className="space-y-1.5">
             <Label htmlFor="location">Location</Label>
             <Input
@@ -193,10 +201,11 @@ export function CageFormDialog({
             <Textarea
               id="notes"
               value={values.notes}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("notes", e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => set("notes", e.target.value)}
               rows={3}
             />
           </div>
+          </section>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>

@@ -175,7 +175,8 @@ export async function getScheduleAnalytics(): Promise<ScheduleAnalyticsSummary> 
   }
   const completed = completionWindow[ScheduleStatus.COMPLETED] ?? 0
   const missed = completionWindow[ScheduleStatus.MISSED] ?? 0
-  const completionRatePct = completed + missed > 0 ? Math.round((completed / (completed + missed)) * 1000) / 10 : 100
+  const completionRatePct =
+    completed + missed > 0 ? Math.round((completed / (completed + missed)) * 1000) / 10 : null
 
   const byTypeMap = new Map<ScheduleType, ScheduleTypeBreakdown>()
   for (const type of Object.values(ScheduleType)) {

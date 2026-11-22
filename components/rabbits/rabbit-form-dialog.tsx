@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { FormDialogHeader } from "@/components/shared/form-dialog-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -180,22 +181,28 @@ export function RabbitFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit rabbit" : "Add rabbit"}</DialogTitle>
-          <DialogDescription>
-            {isEditing
+      <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:max-w-2xl sm:p-6">
+        <FormDialogHeader
+          section="Herd records"
+          title={isEditing ? "Edit rabbit" : "Add rabbit"}
+          description={
+            isEditing
               ? "Update this rabbit's details."
-              : "Record a new rabbit born on the farm or acquired externally."}
-          </DialogDescription>
-        </DialogHeader>
+              : "Record a new rabbit born on the farm or acquired externally."
+          }
+        />
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {formError && (
             <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{formError}</p>
           )}
 
-          <div className="grid grid-cols-2 gap-4">
+          <section className="space-y-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">Rabbit identity</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Start with the details used to identify this animal.</p>
+            </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="tagNumber">Tag number *</Label>
               <Input
@@ -212,7 +219,7 @@ export function RabbitFormDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <div className="flex h-7 items-center justify-between">
                 <Label>Breed *</Label>
@@ -253,6 +260,7 @@ export function RabbitFormDialog({
               </Select>
             </div>
           </div>
+          </section>
 
           <section className="space-y-4 rounded-lg border border-border/70 bg-muted/20 p-4">
             <div>
@@ -367,7 +375,7 @@ export function RabbitFormDialog({
             )}
           </section>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Purpose *</Label>
               <Select value={values.purpose} onValueChange={(v: string) => set("purpose", v as RabbitPurpose)}>
@@ -393,7 +401,7 @@ export function RabbitFormDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="color">Color</Label>
               <Input id="color" value={values.color} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("color", e.target.value)} />
@@ -404,7 +412,7 @@ export function RabbitFormDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Status *</Label>
               <Select value={values.status} onValueChange={(v: string) => set("status", v as RabbitStatus)}>
@@ -451,7 +459,7 @@ export function RabbitFormDialog({
       </DialogContent>
 
       <Dialog open={breedDialogOpen} onOpenChange={setBreedDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:max-w-md sm:p-6">
           <DialogHeader>
             <DialogTitle>Add breed</DialogTitle>
             <DialogDescription>Add a breed to your farm&apos;s breed list.</DialogDescription>
@@ -477,7 +485,7 @@ export function RabbitFormDialog({
                 rows={2}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="new-breed-weight">Average adult weight (kg)</Label>
                 <Input
@@ -501,7 +509,7 @@ export function RabbitFormDialog({
                 />
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <Label htmlFor="new-breed-gestation">Gestation (days)</Label>
                 <Input
