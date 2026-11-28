@@ -23,7 +23,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <ClerkProvider>
+    <ClerkProvider
+      signUpForceRedirectUrl="/onboarding"
+      signUpFallbackRedirectUrl="/onboarding"
+    >
       {/* suppressHydrationWarning prevents theme class mismatch warnings */}
       <html lang="en" suppressHydrationWarning>
         {/* Only static classes here; avoid any client-derived values on body */}

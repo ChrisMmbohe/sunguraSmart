@@ -33,7 +33,7 @@ export default async function Page() {
       }
     >
       <AppSidebar />
-      <SidebarInset className="min-w-0 overflow-x-hidden">
+      <SidebarInset className="min-w-0">
         <SiteHeader />
         <main className="mx-auto flex min-w-0 w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
           <header className="flex flex-col gap-4 border-b border-border pb-6">

@@ -83,7 +83,7 @@ export default async function Page({
   const { userId } = await auth();
   const snapshot = userId ? await getHomeSnapshot(userId) : null;
 
-  if (userId && !snapshot) redirect('/dashboard');
+  if (userId && !snapshot) redirect('/onboarding');
 
   return (
     <SidebarProvider
