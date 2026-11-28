@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/collapsible";
 import {
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -44,29 +45,32 @@ function ItemIcon({ item }: { item: MenuItem }) {
 export function NavMain({
   menu = [],
   items,
+  label,
+  className,
 }: {
   menu?: MenuItem[]
   items?: MenuItem[]
+  label?: string
+  className?: string
 }) {
   const pathname = usePathname();
   const resolvedMenu = items ?? menu;
 
   return (
-    <SidebarGroup>
+    <SidebarGroup className={cn("px-1", className)}>
+      {label && (
+        <SidebarGroupLabel className="mb-1 px-2 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/45">
+          {label}
+        </SidebarGroupLabel>
+      )}
       <SidebarMenu>
         {resolvedMenu.map((item) => {
-          const isActive = item.url === pathname;
+          const isActive =
+            item.url === "/"
+              ? pathname === item.url
+              : pathname === item.url || pathname.startsWith(`${item.url}/`);
           const isCollapsible = Boolean(item.items?.length);
 
-          // Leaf items (the overwhelming majority here — every current
-          // entry in data.menu has no `items`) never need Collapsible,
-          // CollapsibleContent, or SidebarMenuSub at all. Those wrap a
-          // Radix Presence tree (with its own useId()) that was previously
-          // mounted for every single link regardless of whether it could
-          // ever expand — dead DOM that also happened to be the exact
-          // subtree showing the hydration id mismatch. Rendering leaf
-          // items as plain buttons removes that subtree entirely instead
-          // of just hiding it.
           if (!isCollapsible) {
             return (
               <SidebarMenuItem key={item.title}>
@@ -75,13 +79,15 @@ export function NavMain({
                   isActive={isActive}
                   tooltip={item.title}
                   className={cn(
-                    "transition-all duration-300 rounded-xl hover:bg-muted hover:shadow-lg",
-                    isActive && "bg-primary/10 border border-primary/5 shadow-lg dark:shadow-muted"
+                    "h-9 rounded-lg px-2.5 text-[0.875rem] text-sidebar-foreground/75 transition-colors",
+                    "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                    "data-[active=true]:bg-primary/10 data-[active=true]:font-medium data-[active=true]:text-primary",
+                    "dark:data-[active=true]:bg-primary/15"
                   )}
                 >
-                  <Link href={item.url}>
+                  <Link href={item.url} aria-current={isActive ? "page" : undefined}>
                     <ItemIcon item={item} />
-                    <span>{item.title}</span>
+                    <span className="truncate">{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

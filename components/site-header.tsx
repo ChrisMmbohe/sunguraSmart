@@ -40,22 +40,21 @@ export function SiteHeader() {
       setActiveInput("");
     };
   return (
-    <header className="flex h-16 shrink-0 items-center gap-2">
-          <div className="flex items-center gap-2 px-4">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border/70 bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator
               orientation="vertical"
-              className="mr-2 data-[orientation=vertical]:h-4"
+              className="mr-1 data-[orientation=vertical]:h-4"
             />
-            <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem className="hidden md:block"></BreadcrumbItem>
+            <Breadcrumb className="min-w-0">
+              <BreadcrumbList className="flex-nowrap">
                 {pathSegments.map((segment, index) => (
                   <React.Fragment key={index}>
-                    <BreadcrumbSeparator className="hidden md:block" />
-                    <BreadcrumbItem>
+                    {index > 0 && <BreadcrumbSeparator />}
+                    <BreadcrumbItem className={index < pathSegments.length - 1 ? "hidden sm:block" : "min-w-0"}>
                       {index === pathSegments.length - 1 ? (
-                        <BreadcrumbPage>
+                        <BreadcrumbPage className="max-w-44 truncate text-sm font-semibold sm:max-w-none">
                           {formatSegment(segment)}
                         </BreadcrumbPage>
                       ) : (
