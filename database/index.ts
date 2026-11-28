@@ -15,7 +15,7 @@ export { dbConnect } from './connection';
 export * from '../types/enums';
 
 export { User } from './models/User.model';
-export type { IUser } from './models/User.model';
+export type { IUser, UserRole } from './models/User.model';
 
 export { Breed } from './models/Breed_model';
 export type { IBreed } from './models/Breed_model';
@@ -58,3 +58,6 @@ export type { IExpense, IExpenseModel } from './models/Expense_model';
 
 export { DemoRequest, DemoRequestStatus, FarmSizeRange } from './models/DemoRequest_model';
 export type { IDemoRequest } from './models/DemoRequest_model';
+
+export { AdminAuditLog } from './models/AdminAuditLog_model';
+export type { IAdminAuditLog } from './models/AdminAuditLog_model';

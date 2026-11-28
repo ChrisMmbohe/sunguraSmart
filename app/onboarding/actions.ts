@@ -53,6 +53,7 @@ export async function completeFarmOnboarding(input: {
           location: parsed.data.location || undefined,
           currency: parsed.data.currency,
           onboardingCompleted: true,
+          role: 'farmer',
         },
       },
       { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },

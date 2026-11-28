@@ -11,6 +11,7 @@ const protectedRoutes = [
   '/finances',
   '/cagecards',
   '/reports',
+  '/admin',
 ];
 
 export default clerkMiddleware(async (auth, request) => {

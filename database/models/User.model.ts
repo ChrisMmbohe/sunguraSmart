@@ -1,5 +1,13 @@
 import { Schema, model, models, Model, Document } from 'mongoose';
 
+export type UserRole =
+  | 'farmer'
+  | 'super_admin'
+  | 'platform_admin'
+  | 'support_admin'
+  | 'finance_admin'
+  | 'read_only_admin';
+
 /**
  * NOTE: This model does NOT use the tenant plugin — it IS the tenant.
  * Every other model's `userId` field refers to `clerkId` here.
@@ -12,6 +20,9 @@ export interface IUser extends Document {
   phone?: string;
   currency: string;
   onboardingCompleted: boolean;
+  accountStatus: 'active' | 'suspended';
+  role: UserRole;
+  adminNotes?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -48,6 +59,23 @@ const UserSchema = new Schema<IUser, IUserModel>(
     onboardingCompleted: {
       type: Boolean,
       default: false,
+    },
+    accountStatus: {
+      type: String,
+      enum: ['active', 'suspended'],
+      default: 'active',
+      index: true,
+    },
+    role: {
+      type: String,
+      enum: ['farmer', 'super_admin', 'platform_admin', 'support_admin', 'finance_admin', 'read_only_admin'],
+      default: 'farmer',
+      index: true,
+    },
+    adminNotes: {
+      type: String,
+      trim: true,
+      maxlength: 5000,
     },
   },
   { timestamps: true }
