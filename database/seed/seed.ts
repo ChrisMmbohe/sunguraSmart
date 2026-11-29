@@ -11,9 +11,9 @@
  * Run with:  npx tsx database/seed/seed.ts
  * (or add a package.json script: "seed": "tsx database/seed/seed.ts")
  *
- * Safety: this ONLY ever deletes documents scoped to the two clerkIds
- * defined in FARM_CONFIGS below. It never does a blanket collection
- * wipe, so it's safe to re-run against a shared dev database.
+ * Safety: this ONLY ever deletes documents scoped to FARM_CONFIGS and
+ * ROLE_CONFIGS below. It never does a blanket collection wipe, so it is
+ * safe to re-run against a shared dev database.
  */
 
 import path from 'path';
@@ -110,6 +110,7 @@ interface FarmConfig {
   foundationBucks: number;
   purchasedAdults: number;
   cagePlan: Partial<Record<CageType, number>>;
+  role: 'farmer';
 }
 
 const FARM_CONFIGS: FarmConfig[] = [
@@ -125,6 +126,7 @@ const FARM_CONFIGS: FarmConfig[] = [
     foundationDoes: 6,
     foundationBucks: 3,
     purchasedAdults: 2,
+    role: 'farmer',
     cagePlan: {
       [CageType.BREEDING]: 8,
       [CageType.MATERNITY]: 3,
@@ -145,6 +147,7 @@ const FARM_CONFIGS: FarmConfig[] = [
     foundationDoes: 4,
     foundationBucks: 2,
     purchasedAdults: 1,
+    role: 'farmer',
     cagePlan: {
       [CageType.BREEDING]: 5,
       [CageType.MATERNITY]: 2,
@@ -152,6 +155,65 @@ const FARM_CONFIGS: FarmConfig[] = [
       [CageType.QUARANTINE]: 1,
       [CageType.BUCK]: 3,
     },
+  },
+];
+
+type SeedAdminRole =
+  | 'super_admin'
+  | 'platform_admin'
+  | 'support_admin'
+  | 'finance_admin'
+  | 'read_only_admin';
+
+interface RoleConfig {
+  clerkId: string;
+  email: string;
+  farmName: string;
+  role: SeedAdminRole;
+  location: string;
+  phone: string;
+}
+
+const ROLE_CONFIGS: RoleConfig[] = [
+  {
+    clerkId: process.env.SEED_SUPER_ADMIN_CLERK_ID || 'seed_super_admin',
+    email: 'super.admin@sungurasmart.local',
+    farmName: 'SunguraSmart Super Administration',
+    role: 'super_admin',
+    location: 'Platform',
+    phone: '',
+  },
+  {
+    clerkId: process.env.SEED_PLATFORM_ADMIN_CLERK_ID || 'seed_platform_admin',
+    email: 'platform.admin@sungurasmart.local',
+    farmName: 'SunguraSmart Platform Administration',
+    role: 'platform_admin',
+    location: 'Platform',
+    phone: '',
+  },
+  {
+    clerkId: process.env.SEED_SUPPORT_ADMIN_CLERK_ID || 'seed_support_admin',
+    email: 'support.admin@sungurasmart.local',
+    farmName: 'SunguraSmart Support',
+    role: 'support_admin',
+    location: 'Platform',
+    phone: '',
+  },
+  {
+    clerkId: process.env.SEED_FINANCE_ADMIN_CLERK_ID || 'seed_finance_admin',
+    email: 'finance.admin@sungurasmart.local',
+    farmName: 'SunguraSmart Finance',
+    role: 'finance_admin',
+    location: 'Platform',
+    phone: '',
+  },
+  {
+    clerkId: process.env.SEED_READ_ONLY_ADMIN_CLERK_ID || 'seed_read_only_admin',
+    email: 'readonly.admin@sungurasmart.local',
+    farmName: 'SunguraSmart Read-only Administration',
+    role: 'read_only_admin',
+    location: 'Platform',
+    phone: '',
   },
 ];
 
@@ -240,6 +302,24 @@ const FEED_CATALOG = [
 // ---------------------------------------------------------------------------
 // Main per-farm seeding routine
 // ---------------------------------------------------------------------------
+async function seedRoleAccounts() {
+  for (const cfg of ROLE_CONFIGS) {
+    await User.deleteOne({ clerkId: cfg.clerkId });
+    await User.create({
+      clerkId: cfg.clerkId,
+      email: cfg.email,
+      farmName: cfg.farmName,
+      location: cfg.location,
+      phone: cfg.phone || undefined,
+      currency: 'KES',
+      onboardingCompleted: true,
+      accountStatus: 'active',
+      role: cfg.role,
+    });
+  }
+  console.log(`Seeded ${ROLE_CONFIGS.length} role accounts: ${ROLE_CONFIGS.map((cfg) => cfg.role).join(', ')}`);
+}
+
 async function seedFarm(cfg: FarmConfig) {
   const rng = mulberry32(hashSeed(cfg.clerkId));
   const summary: Record<string, number> = {};
@@ -275,6 +355,8 @@ async function seedFarm(cfg: FarmConfig) {
     phone: cfg.phone,
     currency: cfg.currency,
     onboardingCompleted: true,
+    accountStatus: 'active',
+    role: cfg.role,
   });
   summary.users = 1;
   console.log(`   Tenant user ready: ${user.email} (${user.farmName}, ${user.currency})`);
@@ -909,6 +991,7 @@ async function main() {
   console.log('Connected to MongoDB');
 
   try {
+    await seedRoleAccounts();
     for (const cfg of FARM_CONFIGS) {
       await seedFarm(cfg);
     }
