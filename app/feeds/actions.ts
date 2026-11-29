@@ -2,11 +2,11 @@
 
 import { auth } from "@clerk/nextjs/server"
 import { revalidatePath } from "next/cache"
-import { dbConnect, FeedType, FeedLog, Expense, ExpenseCategory, PaymentMethod } from "@/database"
+import { dbConnect, Cage, FeedType, FeedLog, Expense, ExpenseCategory, PaymentMethod } from "@/database"
 import { round2, nonNegative } from "@/database/utils/ownership.util"
 import {
-  feedTypeFormSchema,
-  feedLogFormSchema,
+  feedTypeFormPayloadSchema,
+  feedLogFormPayloadSchema,
   type FeedTypeFormValues,
   type FeedLogFormValues,
   type FeedLogDirection,
@@ -50,7 +50,7 @@ function toFeedTypeDoc(values: FeedTypeFormValues) {
 }
 
 export async function createFeedType(values: FeedTypeFormValues): Promise<ActionResult> {
-  const parsed = feedTypeFormSchema.safeParse(values)
+  const parsed = feedTypeFormPayloadSchema.safeParse(values)
   if (!parsed.success) return { success: false, error: "Please fix the highlighted fields." }
 
   try {
@@ -69,7 +69,7 @@ export async function createFeedType(values: FeedTypeFormValues): Promise<Action
 }
 
 export async function updateFeedType(id: string, values: FeedTypeFormValues): Promise<ActionResult> {
-  const parsed = feedTypeFormSchema.safeParse(values)
+  const parsed = feedTypeFormPayloadSchema.safeParse(values)
   if (!parsed.success) return { success: false, error: "Please fix the highlighted fields." }
 
   try {
@@ -125,7 +125,7 @@ function directionDelta(direction: FeedLogDirection, quantity: number): number {
 }
 
 export async function createFeedLog(values: FeedLogFormValues): Promise<ActionResult> {
-  const parsed = feedLogFormSchema.safeParse(values)
+  const parsed = feedLogFormPayloadSchema.safeParse(values)
   if (!parsed.success) return { success: false, error: "Please fix the highlighted fields." }
 
   try {
@@ -135,6 +135,10 @@ export async function createFeedLog(values: FeedLogFormValues): Promise<ActionRe
     const data = parsed.data
     const feedType = await FeedType.findOne({ _id: data.feedType, userId })
     if (!feedType) return { success: false, error: "Feed type not found on your farm." }
+    const cage = data.cage
+      ? await Cage.findOne({ _id: data.cage, userId })
+      : null
+    if (data.cage && !cage) return { success: false, error: "Cage not found on your farm." }
 
     // FeedLog's own post('save') hook syncs FeedType.stockOnHand for new docs.
     const log = new FeedLog({
@@ -143,7 +147,7 @@ export async function createFeedLog(values: FeedLogFormValues): Promise<ActionRe
       direction: data.direction,
       quantity: data.quantity,
       rabbitsFed: data.rabbitsFed || undefined,
-      cage: data.cage || null,
+      cage: cage?._id ?? null,
       date: new Date(data.date),
       notes: data.notes || undefined,
     })
@@ -173,7 +177,7 @@ export async function createFeedLog(values: FeedLogFormValues): Promise<ActionRe
 }
 
 export async function updateFeedLog(id: string, values: FeedLogFormValues): Promise<ActionResult> {
-  const parsed = feedLogFormSchema.safeParse(values)
+  const parsed = feedLogFormPayloadSchema.safeParse(values)
   if (!parsed.success) return { success: false, error: "Please fix the highlighted fields." }
 
   try {
@@ -194,17 +198,16 @@ export async function updateFeedLog(id: string, values: FeedLogFormValues): Prom
     const oldDelta = directionDelta(log.direction, log.quantity)
     const newDelta = directionDelta(data.direction, data.quantity)
 
+    const newFeedType = await FeedType.findOne({ _id: newFeedTypeId, userId })
+    if (!newFeedType) return { success: false, error: "Feed type not found on your farm." }
+
     if (oldFeedTypeId === newFeedTypeId) {
-      const feedType = await FeedType.findOne({ _id: newFeedTypeId, userId })
-      if (!feedType) return { success: false, error: "Feed type not found on your farm." }
-      feedType.stockOnHand = nonNegative(round2(feedType.stockOnHand - oldDelta + newDelta))
-      await feedType.save()
+      newFeedType.stockOnHand = nonNegative(round2(newFeedType.stockOnHand - oldDelta + newDelta))
+      await newFeedType.save()
     } else {
-      const [oldFeedType, newFeedType] = await Promise.all([
+      const [oldFeedType] = await Promise.all([
         FeedType.findOne({ _id: oldFeedTypeId, userId }),
-        FeedType.findOne({ _id: newFeedTypeId, userId }),
       ])
-      if (!newFeedType) return { success: false, error: "Feed type not found on your farm." }
       if (oldFeedType) {
         oldFeedType.stockOnHand = nonNegative(round2(oldFeedType.stockOnHand - oldDelta))
         await oldFeedType.save()
@@ -213,11 +216,15 @@ export async function updateFeedLog(id: string, values: FeedLogFormValues): Prom
       await newFeedType.save()
     }
 
-    log.feedType = data.feedType as any
+    log.feedType = newFeedType._id
     log.direction = data.direction
     log.quantity = data.quantity
     log.rabbitsFed = data.rabbitsFed || undefined
-    log.cage = (data.cage || null) as any
+    const cage = data.cage
+      ? await Cage.findOne({ _id: data.cage, userId })
+      : null
+    if (data.cage && !cage) return { success: false, error: "Cage not found on your farm." }
+    log.cage = cage?._id ?? null
     log.date = new Date(data.date)
     log.notes = data.notes || undefined
     await log.save()

@@ -105,28 +105,76 @@ export interface FeedAnalyticsSummary {
 // FeedType form
 // ---------------------------------------------------------------------------
 
-export const feedTypeFormSchema = z.object({
+const nonNegativeNumericInput = (message: string) =>
+  z.string().trim().min(1, "Enter a number").refine(
+    (value) => Number.isFinite(Number(value)) && Number(value) >= 0,
+    message,
+  )
+
+export const feedTypeFormInputSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
   category: z.nativeEnum(FeedCategory),
   unit: z.nativeEnum(FeedUnit),
-  stockOnHand: z.coerce.number().min(0, "Stock can't be negative"),
-  reorderThreshold: z.coerce.number().min(0, "Threshold can't be negative"),
-  costPerUnit: z.coerce.number().min(0, "Cost can't be negative"),
-  consumptionRatePerRabbit: z.coerce.number().min(0, "Rate can't be negative"),
-  consumptionPeriodDays: z.coerce.number().min(1, "Must be at least 1 day"),
+  stockOnHand: nonNegativeNumericInput("Stock can't be negative"),
+  reorderThreshold: nonNegativeNumericInput("Threshold can't be negative"),
+  costPerUnit: nonNegativeNumericInput("Cost can't be negative"),
+  consumptionRatePerRabbit: nonNegativeNumericInput("Rate can't be negative"),
+  consumptionPeriodDays: z.string().trim().min(1, "Enter a number").refine(
+    (value) => Number.isFinite(Number(value)) && Number(value) >= 1,
+    "Must be at least 1 day",
+  ),
 })
 
-export type FeedTypeFormValues = z.infer<typeof feedTypeFormSchema>
+export const feedTypeFormSchema = feedTypeFormInputSchema.transform((values) => ({
+  ...values,
+  stockOnHand: Number(values.stockOnHand),
+  reorderThreshold: Number(values.reorderThreshold),
+  costPerUnit: Number(values.costPerUnit),
+  consumptionRatePerRabbit: Number(values.consumptionRatePerRabbit),
+  consumptionPeriodDays: Number(values.consumptionPeriodDays),
+}))
+
+export const feedTypeFormPayloadSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(120),
+  category: z.nativeEnum(FeedCategory),
+  unit: z.nativeEnum(FeedUnit),
+  stockOnHand: z.number().finite().nonnegative("Stock can't be negative"),
+  reorderThreshold: z.number().finite().nonnegative("Threshold can't be negative"),
+  costPerUnit: z.number().finite().nonnegative("Cost can't be negative"),
+  consumptionRatePerRabbit: z.number().finite().nonnegative("Rate can't be negative"),
+  consumptionPeriodDays: z.number().finite().min(1, "Must be at least 1 day"),
+})
+
+export type FeedTypeFormInput = z.input<typeof feedTypeFormInputSchema>
+export type FeedTypeFormValues = z.output<typeof feedTypeFormPayloadSchema>
 
 // ---------------------------------------------------------------------------
 // FeedLog form
 // ---------------------------------------------------------------------------
 
-export const feedLogFormSchema = z.object({
+const optionalNumericInput = z
+  .string()
+  .trim()
+  .optional()
+  .refine(
+    (value) => value === undefined || value === "" || (
+      Number.isFinite(Number(value)) && Number(value) >= 0
+    ),
+    "Enter a valid non-negative number",
+  )
+
+export const feedLogFormInputSchema = z.object({
   feedType: z.string().min(1, "Select a feed type"),
   direction: z.enum(["restock", "consumption"]),
-  quantity: z.coerce.number().min(0.01, "Enter a quantity greater than 0"),
-  rabbitsFed: z.coerce.number().min(0).optional(),
+  quantity: z
+    .string()
+    .trim()
+    .min(1, "Enter a quantity")
+    .refine(
+      (value) => Number.isFinite(Number(value)) && Number(value) > 0,
+      "Enter a quantity greater than 0",
+    ),
+  rabbitsFed: optionalNumericInput,
   cage: z.string().optional().or(z.literal("")),
   date: z.string().min(1, "Date is required"),
   notes: z.string().trim().max(1000).optional().or(z.literal("")),
@@ -136,4 +184,26 @@ export const feedLogFormSchema = z.object({
   vendor: z.string().trim().max(120).optional().or(z.literal("")),
 })
 
-export type FeedLogFormValues = z.infer<typeof feedLogFormSchema>
+export const feedLogFormSchema = feedLogFormInputSchema.transform((values) => ({
+  ...values,
+  quantity: Number(values.quantity),
+  rabbitsFed: values.rabbitsFed === undefined || values.rabbitsFed === ""
+    ? undefined
+    : Number(values.rabbitsFed),
+}))
+
+/** Numeric contract accepted by the server action after React Hook Form submission. */
+export const feedLogFormPayloadSchema = z.object({
+  feedType: z.string().min(1, "Select a feed type"),
+  direction: z.enum(["restock", "consumption"]),
+  quantity: z.number().finite().positive("Enter a quantity greater than 0"),
+  rabbitsFed: z.number().finite().nonnegative().optional(),
+  cage: z.string().optional().or(z.literal("")),
+  date: z.string().min(1, "Date is required"),
+  notes: z.string().trim().max(1000).optional().or(z.literal("")),
+  recordExpense: z.boolean().optional(),
+  vendor: z.string().trim().max(120).optional().or(z.literal("")),
+})
+
+export type FeedLogFormInput = z.input<typeof feedLogFormInputSchema>
+export type FeedLogFormValues = z.output<typeof feedLogFormPayloadSchema>

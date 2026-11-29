@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select"
 
 import { createExpense, updateExpense } from "@/app/finances/actions"
-import { expenseFormSchema, type ExpenseFormValues, type FinanceFormOptions, type ExpenseDetailData } from "@/app/finances/types"
+import { expenseFormSchema, type ExpenseFormInput, type ExpenseFormValues, type FinanceFormOptions, type ExpenseDetailData } from "@/app/finances/types"
 import { ExpenseCategory, PaymentMethod } from "@/types/enums"
 
 function toTitleCase(value: string) {
@@ -67,7 +67,7 @@ export function ExpenseFormDialog({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<ExpenseFormValues>({
+  } = useForm<ExpenseFormInput, unknown, ExpenseFormValues>({
     resolver: zodResolver(expenseFormSchema),
     defaultValues: {
       category: ExpenseCategory.UPKEEP,

@@ -22,22 +22,27 @@ import {
 } from "@/components/ui/select"
 
 import { createFeedType, updateFeedType } from "@/app/feeds/actions"
-import { feedTypeFormSchema, type FeedTypeFormValues, type FeedTypeRowData } from "@/app/feeds/types"
+import {
+  feedTypeFormSchema,
+  type FeedTypeFormInput,
+  type FeedTypeFormValues,
+  type FeedTypeRowData,
+} from "@/app/feeds/types"
 import { FeedCategory, FeedUnit } from "@/types/enums"
 
 function toTitleCase(value: string) {
   return value.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-const emptyDefaults: FeedTypeFormValues = {
+const emptyDefaults: FeedTypeFormInput = {
   name: "",
   category: FeedCategory.PELLETS,
   unit: FeedUnit.KG,
-  stockOnHand: 0,
-  reorderThreshold: 0,
-  costPerUnit: 0,
-  consumptionRatePerRabbit: 0.1,
-  consumptionPeriodDays: 1,
+  stockOnHand: "0",
+  reorderThreshold: "0",
+  costPerUnit: "0",
+  consumptionRatePerRabbit: "0.1",
+  consumptionPeriodDays: "1",
 }
 
 export function FeedTypeFormDialog({
@@ -62,7 +67,7 @@ export function FeedTypeFormDialog({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<FeedTypeFormValues>({
+  } = useForm<FeedTypeFormInput, unknown, FeedTypeFormValues>({
     resolver: zodResolver(feedTypeFormSchema),
     defaultValues: emptyDefaults,
   })
@@ -75,11 +80,11 @@ export function FeedTypeFormDialog({
         name: feedType.name,
         category: feedType.category,
         unit: feedType.unit,
-        stockOnHand: feedType.stockOnHand,
-        reorderThreshold: feedType.reorderThreshold,
-        costPerUnit: feedType.costPerUnit ?? 0,
-        consumptionRatePerRabbit: feedType.consumptionRatePerRabbit,
-        consumptionPeriodDays: feedType.consumptionPeriodDays,
+        stockOnHand: String(feedType.stockOnHand),
+        reorderThreshold: String(feedType.reorderThreshold),
+        costPerUnit: String(feedType.costPerUnit ?? 0),
+        consumptionRatePerRabbit: String(feedType.consumptionRatePerRabbit),
+        consumptionPeriodDays: String(feedType.consumptionPeriodDays),
       })
     } else {
       reset(emptyDefaults)

@@ -86,7 +86,9 @@ export function ScheduleFormDialog({
       dueDate: toDateInputValue(schedule?.dueDate ?? defaultDate?.toISOString()),
       status: schedule?.status ?? ScheduleStatus.PENDING,
       recurrenceFrequency: schedule?.recurrenceFrequency ?? RecurrenceFrequency.NONE,
-      recurrenceCustomDays: schedule?.recurrenceCustomDays,
+      recurrenceCustomDays: schedule?.recurrenceCustomDays === undefined
+        ? ""
+        : String(schedule.recurrenceCustomDays),
       notes: schedule?.notes ?? "",
     })
   }, [open, schedule, defaultDate, reset])

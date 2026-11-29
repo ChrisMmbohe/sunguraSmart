@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select"
 
 import { createSale, updateSale } from "@/app/finances/actions"
-import { saleFormSchema, type SaleFormValues, type FinanceFormOptions, type SaleDetailData } from "@/app/finances/types"
+import { saleFormSchema, type SaleFormInput, type SaleFormValues, type FinanceFormOptions, type SaleDetailData } from "@/app/finances/types"
 import { SaleItemType, PaymentMethod } from "@/types/enums"
 import { useCurrency } from "@/components/providers/currency-provider"
 
@@ -73,7 +73,7 @@ export function SaleFormDialog({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<SaleFormValues>({
+  } = useForm<SaleFormInput, unknown, SaleFormValues>({
     resolver: zodResolver(saleFormSchema),
     defaultValues: {
       buyerName: "",

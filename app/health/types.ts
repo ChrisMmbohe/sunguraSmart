@@ -80,6 +80,7 @@ export const healthRecordFormSchema = z
   })
 
 export type HealthRecordFormValues = z.infer<typeof healthRecordFormSchema>
+export type HealthRecordFormInput = z.input<typeof healthRecordFormSchema>
 
 // ---------------------------------------------------------------------------
 // Disease catalog

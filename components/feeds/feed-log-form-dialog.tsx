@@ -26,6 +26,7 @@ import {
 import { createFeedLog, updateFeedLog } from "@/app/feeds/actions"
 import {
   feedLogFormSchema,
+  type FeedLogFormInput,
   type FeedLogFormValues,
   type FeedFormOptions,
   type FeedLogRowData,
@@ -65,12 +66,12 @@ export function FeedLogFormDialog({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<FeedLogFormValues>({
+  } = useForm<FeedLogFormInput, unknown, FeedLogFormValues>({
     resolver: zodResolver(feedLogFormSchema),
     defaultValues: {
       feedType: "",
       direction: defaultDirection,
-      quantity: 0,
+      quantity: "",
       rabbitsFed: undefined,
       cage: NONE,
       date: toDateInputValue(),
@@ -87,8 +88,8 @@ export function FeedLogFormDialog({
       reset({
         feedType: log.feedTypeId,
         direction: log.direction,
-        quantity: log.quantity,
-        rabbitsFed: log.rabbitsFed,
+        quantity: String(log.quantity),
+        rabbitsFed: log.rabbitsFed === undefined ? "" : String(log.rabbitsFed),
         cage: log.cageId || NONE,
         date: toDateInputValue(log.date),
         notes: log.notes ?? "",
@@ -99,8 +100,8 @@ export function FeedLogFormDialog({
       reset({
         feedType: "",
         direction: defaultDirection,
-        quantity: 0,
-        rabbitsFed: undefined,
+        quantity: "",
+        rabbitsFed: "",
         cage: NONE,
         date: toDateInputValue(),
         notes: "",
@@ -196,7 +197,7 @@ export function FeedLogFormDialog({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="quantity">Quantity</Label>
-              <Input id="quantity" type="number" min={0} step="0.01" {...register("quantity")} />
+              <Input id="quantity" type="number" min="0.01" step="0.01" {...register("quantity")} />
               {errors.quantity && <p className="text-xs text-red-600">{errors.quantity.message}</p>}
             </div>
             {direction === "consumption" && (

@@ -24,7 +24,10 @@ import type { LitterTableData } from "@/app/litters/types";
 
 const schema = z.object({
   weaningDate: z.string().min(1, "Date is required."),
-  kitsWeaned: z.coerce.number().int().min(0),
+  kitsWeaned: z.string().trim().min(1, "Count is required").refine(
+    (value) => Number.isInteger(Number(value)) && Number(value) >= 0,
+    "Enter a valid non-negative count.",
+  ),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -41,12 +44,12 @@ export function WeaningDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { weaningDate: new Date().toISOString().slice(0, 10), kitsWeaned: litter.kitsAlive },
+    defaultValues: { weaningDate: new Date().toISOString().slice(0, 10), kitsWeaned: String(litter.kitsAlive) },
   });
 
   useEffect(() => {
     if (open) {
-      form.reset({ weaningDate: new Date().toISOString().slice(0, 10), kitsWeaned: litter.kitsAlive });
+      form.reset({ weaningDate: new Date().toISOString().slice(0, 10), kitsWeaned: String(litter.kitsAlive) });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -57,7 +60,7 @@ export function WeaningDialog({
       const result = await recordWeaningAction({
         litterId: litter.id,
         weaningDate: new Date(values.weaningDate),
-        kitsWeaned: values.kitsWeaned,
+        kitsWeaned: Number(values.kitsWeaned),
       });
       if (result.ok) {
         toast.success("Weaning recorded.");

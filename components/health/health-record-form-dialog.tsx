@@ -26,6 +26,7 @@ import {
 import { createHealthRecord, updateHealthRecord } from "@/app/health/actions"
 import {
   healthRecordFormSchema,
+  type HealthRecordFormInput,
   type HealthRecordFormValues,
   type HealthRecordFormOptions,
   type HealthRecordTableData,
@@ -71,7 +72,7 @@ export function HealthRecordFormDialog({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<HealthRecordFormValues>({
+  } = useForm<HealthRecordFormInput, unknown, HealthRecordFormValues>({
     resolver: zodResolver(healthRecordFormSchema),
     defaultValues: {
       rabbit: "",

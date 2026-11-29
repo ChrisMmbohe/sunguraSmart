@@ -169,7 +169,7 @@ export async function getFeedAnalytics(): Promise<FeedAnalyticsSummary> {
   const [feedTypes, lowStockDocs, logsThisMonth, feedEfficiency, pelletsTrendRaw, spendTrendRaw, categoryRaw] =
     await Promise.all([
       FeedType.find({ userId }).select("costPerUnit stockOnHand").lean<any[]>(),
-      FeedType.lowStock(userId).select("name category unit stockOnHand reorderThreshold").lean<any[]>(),
+      FeedType.lowStock(userId),
       FeedLog.countDocuments({ userId, date: { $gte: startOfMonth } }),
       FeedLog.getFeedEfficiency(userId, 30),
       FeedLog.aggregate([
