@@ -54,6 +54,7 @@ FeedLogSchema.plugin(tenantPlugin);
 FeedLogSchema.index({ userId: 1, feedType: 1, date: -1 });
 
 FeedLogSchema.pre('save', function (next) {
+  this.$locals.isNewForStockSync = this.isNew;
   this.quantity = round2(this.quantity);
   next();
 });
@@ -62,7 +63,7 @@ FeedLogSchema.pre('save', function (next) {
 // Only applied on document creation to avoid double-applying on edits;
 // edits to historical logs should go through a dedicated adjustment flow.
 FeedLogSchema.post('save', async function (doc) {
-  if (!doc.isNew) return;
+  if (doc.$locals.isNewForStockSync !== true) return;
 
   const delta = doc.direction === 'restock' ? doc.quantity : -doc.quantity;
   const feedType = await FeedType.findOne({ _id: doc.feedType, userId: doc.userId });
