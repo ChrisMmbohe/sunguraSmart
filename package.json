@@ -11,7 +11,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "backfill:user-roles": "ts-node --compiler-options \"{\\\"module\\\":\\\"CommonJS\\\",\\\"moduleResolution\\\":\\\"node\\\"}\" scripts/backfill-user-roles.ts",
-    "seed": "tsx database/seed/seed.ts"
+    "seed": "tsx database/seed/seed.ts --allow-reset"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.35.0",
