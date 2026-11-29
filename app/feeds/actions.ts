@@ -3,7 +3,7 @@
 import { auth } from "@clerk/nextjs/server"
 import { revalidatePath } from "next/cache"
 import { dbConnect, Cage, FeedType, FeedLog, Expense, ExpenseCategory, PaymentMethod } from "@/database"
-import { round2, nonNegative } from "@/database/utils/ownership.util"
+import { round2 } from "@/database/utils/ownership.util"
 import {
   feedTypeFormPayloadSchema,
   feedLogFormPayloadSchema,
@@ -140,7 +140,20 @@ export async function createFeedLog(values: FeedLogFormValues): Promise<ActionRe
       : null
     if (data.cage && !cage) return { success: false, error: "Cage not found on your farm." }
 
-    // FeedLog's own post('save') hook syncs FeedType.stockOnHand for new docs.
+    const stockFilter = data.direction === "consumption"
+      ? { _id: feedType._id, userId, stockOnHand: { $gte: data.quantity } }
+      : { _id: feedType._id, userId }
+    const stockUpdate = data.direction === "restock"
+      ? { $inc: { stockOnHand: data.quantity } }
+      : { $inc: { stockOnHand: -data.quantity } }
+    const adjustedFeedType = await FeedType.findOneAndUpdate(stockFilter, stockUpdate, { new: true })
+    if (!adjustedFeedType) {
+      return {
+        success: false,
+        error: `Insufficient stock. Available: ${round2(feedType.stockOnHand)} ${feedType.unit}.`,
+      }
+    }
+
     const log = new FeedLog({
       userId,
       feedType: data.feedType,
@@ -151,7 +164,16 @@ export async function createFeedLog(values: FeedLogFormValues): Promise<ActionRe
       date: new Date(data.date),
       notes: data.notes || undefined,
     })
-    await log.save()
+    log.$locals.skipStockSync = true
+    try {
+      await log.save()
+    } catch (err) {
+      await FeedType.updateOne(
+        { _id: feedType._id, userId },
+        { $inc: { stockOnHand: data.direction === "restock" ? -data.quantity : data.quantity } },
+      )
+      throw err
+    }
 
     if (data.direction === "restock" && data.recordExpense && feedType.costPerUnit) {
       const expense = new Expense({
@@ -188,6 +210,11 @@ export async function updateFeedLog(id: string, values: FeedLogFormValues): Prom
     const log = await FeedLog.findOne({ _id: id, userId })
     if (!log) return { success: false, error: "Feed log not found on your farm." }
 
+    const cage = data.cage
+      ? await Cage.findOne({ _id: data.cage, userId })
+      : null
+    if (data.cage && !cage) return { success: false, error: "Cage not found on your farm." }
+
     // The model's stock-sync hook only fires for brand-new documents (see
     // FeedLog_model's post-save comment), so edits to historical logs
     // reconcile FeedType.stockOnHand by hand: undo the old entry's effect,
@@ -202,28 +229,67 @@ export async function updateFeedLog(id: string, values: FeedLogFormValues): Prom
     if (!newFeedType) return { success: false, error: "Feed type not found on your farm." }
 
     if (oldFeedTypeId === newFeedTypeId) {
-      newFeedType.stockOnHand = nonNegative(round2(newFeedType.stockOnHand - oldDelta + newDelta))
-      await newFeedType.save()
+      const stockDelta = newDelta - oldDelta
+      const stockFilter = stockDelta < 0
+        ? { _id: newFeedType._id, userId, stockOnHand: { $gte: -stockDelta } }
+        : { _id: newFeedType._id, userId }
+      const reconciled = await FeedType.findOneAndUpdate(
+        stockFilter,
+        { $inc: { stockOnHand: stockDelta } },
+        { new: true },
+      )
+      if (!reconciled) {
+        return {
+          success: false,
+          error: `Insufficient stock. Available: ${round2(newFeedType.stockOnHand)} ${newFeedType.unit}.`,
+        }
+      }
     } else {
       const [oldFeedType] = await Promise.all([
         FeedType.findOne({ _id: oldFeedTypeId, userId }),
       ])
       if (oldFeedType) {
-        oldFeedType.stockOnHand = nonNegative(round2(oldFeedType.stockOnHand - oldDelta))
-        await oldFeedType.save()
+        const reverseFilter = oldDelta > 0
+          ? { _id: oldFeedType._id, userId, stockOnHand: { $gte: oldDelta } }
+          : { _id: oldFeedType._id, userId }
+        const reversed = await FeedType.findOneAndUpdate(
+          reverseFilter,
+          { $inc: { stockOnHand: -oldDelta } },
+          { new: true },
+        )
+        if (!reversed) {
+          return {
+            success: false,
+            error: `Insufficient stock. Available: ${round2(oldFeedType.stockOnHand)} ${oldFeedType.unit}.`,
+          }
+        }
       }
-      newFeedType.stockOnHand = nonNegative(round2(newFeedType.stockOnHand + newDelta))
-      await newFeedType.save()
+      const newFilter = newDelta < 0
+        ? { _id: newFeedType._id, userId, stockOnHand: { $gte: -newDelta } }
+        : { _id: newFeedType._id, userId }
+      const applied = await FeedType.findOneAndUpdate(
+        newFilter,
+        { $inc: { stockOnHand: newDelta } },
+        { new: true },
+      )
+      if (!applied) {
+        if (oldFeedType) {
+          await FeedType.updateOne(
+            { _id: oldFeedType._id, userId },
+            { $inc: { stockOnHand: oldDelta } },
+          )
+        }
+        return {
+          success: false,
+          error: `Insufficient stock. Available: ${round2(newFeedType.stockOnHand)} ${newFeedType.unit}.`,
+        }
+      }
     }
 
     log.feedType = newFeedType._id
     log.direction = data.direction
     log.quantity = data.quantity
     log.rabbitsFed = data.rabbitsFed || undefined
-    const cage = data.cage
-      ? await Cage.findOne({ _id: data.cage, userId })
-      : null
-    if (data.cage && !cage) return { success: false, error: "Cage not found on your farm." }
     log.cage = cage?._id ?? null
     log.date = new Date(data.date)
     log.notes = data.notes || undefined
@@ -249,8 +315,20 @@ export async function deleteFeedLog(id: string): Promise<ActionResult> {
     const feedType = await FeedType.findOne({ _id: log.feedType, userId })
     if (feedType) {
       const delta = directionDelta(log.direction, log.quantity)
-      feedType.stockOnHand = nonNegative(round2(feedType.stockOnHand - delta))
-      await feedType.save()
+      const reverseFilter = delta < 0
+        ? { _id: feedType._id, userId }
+        : { _id: feedType._id, userId, stockOnHand: { $gte: delta } }
+      const reversed = await FeedType.findOneAndUpdate(
+        reverseFilter,
+        { $inc: { stockOnHand: -delta } },
+        { new: true },
+      )
+      if (delta > 0 && !reversed) {
+        return {
+          success: false,
+          error: `Insufficient stock to reverse this restock. Available: ${round2(feedType.stockOnHand)} ${feedType.unit}.`,
+        }
+      }
     }
 
     await FeedLog.deleteOne({ _id: id, userId })
