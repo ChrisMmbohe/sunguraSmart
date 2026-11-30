@@ -43,21 +43,33 @@ export async function completeFarmOnboarding(input: {
 
   try {
     await dbConnect();
-    await User.findOneAndUpdate(
+    const updatedUser = await User.findOneAndUpdate(
       { clerkId: userId },
       {
-        $setOnInsert: {
-          clerkId: userId,
+        $set: {
           email,
           farmName: parsed.data.farmName,
           location: parsed.data.location || undefined,
           currency: parsed.data.currency,
           onboardingCompleted: true,
+        },
+        $setOnInsert: {
+          clerkId: userId,
           role: 'farmer',
+          accountStatus: 'active',
         },
       },
       { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
     );
+
+    if (
+      !updatedUser ||
+      !updatedUser.onboardingCompleted ||
+      updatedUser.farmName.trim().length < 2 ||
+      !updatedUser.currency
+    ) {
+      return { success: false, error: 'We could not confirm that your farm setup was saved. Please try again.' };
+    }
 
     revalidatePath('/');
     revalidatePath('/dashboard');

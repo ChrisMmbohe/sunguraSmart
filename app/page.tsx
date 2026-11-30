@@ -44,7 +44,7 @@ async function getHomeSnapshot(userId: string): Promise<HomeSnapshot | null> {
   await dbConnect();
 
   const user = await User.findByClerkId(userId);
-  if (!user) return null;
+  if (!user || !user.onboardingCompleted) return null;
 
   const firstOfMonth = new Date();
   firstOfMonth.setDate(1);
