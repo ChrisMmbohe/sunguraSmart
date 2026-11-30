@@ -25,6 +25,7 @@ import {
   Tags,
 } from 'lucide-react';
 import { dbConnect, Rabbit, Expense, Schedule, User, RabbitStatus } from '@/database';
+import { resolveOnboardingRoute } from '@/lib/onboarding-routing';
 
 // ---------------------------------------------------------------------------
 // Data — only fetched for signed-in tenants, and kept intentionally light
@@ -81,9 +82,13 @@ export default async function Page({
 }) {
   const { loginRequired } = await searchParams;
   const { userId } = await auth();
-  const snapshot = userId ? await getHomeSnapshot(userId) : null;
+  let snapshot: HomeSnapshot | null = null;
 
-  if (userId && !snapshot) redirect('/onboarding');
+  if (userId) {
+    const decision = await resolveOnboardingRoute(userId, '/');
+    if (decision.destination) redirect(decision.destination);
+    snapshot = await getHomeSnapshot(userId);
+  }
 
   return (
     <SidebarProvider

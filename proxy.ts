@@ -1,9 +1,13 @@
 import { clerkMiddleware } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
+import { resolveOnboardingRoute } from '@/lib/onboarding-routing';
 
 const protectedRoutes = [
   '/dashboard',
   '/rabbits',
+  '/breeding',
+  '/breedings',
+  '/breeds',
   '/litters',
   '/schedule',
   '/feeds',
@@ -12,19 +16,34 @@ const protectedRoutes = [
   '/cagecards',
   '/reports',
   '/admin',
+  '/onboarding',
 ];
 
 export default clerkMiddleware(async (auth, request) => {
   const pathname = request.nextUrl.pathname;
+  const marketingRoutes = ['/', '/book-demo', '/sign-in', '/sign-up'];
+  const isMarketingRoute =
+    pathname === '/' ||
+    marketingRoutes.some(
+      (route) => route !== '/' && (pathname === route || pathname.startsWith(`${route}/`)),
+    );
   const isProtectedRoute = protectedRoutes.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),
   );
 
-  if (!isProtectedRoute) return;
+  if (!isProtectedRoute && !isMarketingRoute) return;
 
   const { userId } = await auth();
   if (!userId) {
+    if (isMarketingRoute) return;
     return NextResponse.redirect(new URL('/?loginRequired=1', request.url));
+  }
+
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return;
+
+  const decision = await resolveOnboardingRoute(userId, pathname);
+  if (decision.destination) {
+    return NextResponse.redirect(new URL(decision.destination, request.url));
   }
 });
 
