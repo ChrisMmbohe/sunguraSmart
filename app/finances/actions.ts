@@ -2,7 +2,8 @@
 
 import { auth } from "@clerk/nextjs/server"
 import { revalidatePath } from "next/cache"
-import { dbConnect, Sale, Expense } from "@/database"
+import { dbConnect, Sale, Expense, Rabbit, FeedType, SaleItemType } from "@/database"
+import { assertOwnedReference } from "@/database/utils/ownership.util"
 import { saleFormSchema, expenseFormSchema, type SaleFormValues, type ExpenseFormValues } from "./types"
 import { getSaleDetail, getExpenseDetail } from "@/lib/finances-data-fetcher"
 
@@ -70,6 +71,12 @@ export async function createSale(values: SaleFormValues): Promise<ActionResult> 
     const userId = await getAuthUserId()
     await dbConnect()
 
+    await Promise.all(
+      parsed.data.items
+        .filter((item) => item.itemType === SaleItemType.LIVE_RABBIT && item.rabbit)
+        .map((item) => assertOwnedReference(Rabbit, item.rabbit, userId, "Rabbit"))
+    )
+
     // totalAmount is required by the schema type but is always overwritten
     // by Sale's own pre('validate') hook before it's persisted.
     const sale = new Sale({ ...toSaleDoc(parsed.data), totalAmount: 0, userId })
@@ -98,6 +105,12 @@ export async function updateSale(id: string, values: SaleFormValues): Promise<Ac
     if (!sale) {
       return { success: false, error: "Sale not found on your farm." }
     }
+
+    await Promise.all(
+      parsed.data.items
+        .filter((item) => item.itemType === SaleItemType.LIVE_RABBIT && item.rabbit)
+        .map((item) => assertOwnedReference(Rabbit, item.rabbit, userId, "Rabbit"))
+    )
 
     Object.assign(sale, toSaleDoc(parsed.data))
     await sale.save()
@@ -157,6 +170,11 @@ export async function createExpense(values: ExpenseFormValues): Promise<ActionRe
     const userId = await getAuthUserId()
     await dbConnect()
 
+    await Promise.all([
+      assertOwnedReference(Rabbit, parsed.data.relatedRabbit, userId, "Rabbit"),
+      assertOwnedReference(FeedType, parsed.data.relatedFeedType, userId, "Feed type"),
+    ])
+
     const expense = new Expense({ ...toExpenseDoc(parsed.data), userId })
     await expense.save()
 
@@ -182,6 +200,11 @@ export async function updateExpense(id: string, values: ExpenseFormValues): Prom
     if (!expense) {
       return { success: false, error: "Expense not found on your farm." }
     }
+
+    await Promise.all([
+      assertOwnedReference(Rabbit, parsed.data.relatedRabbit, userId, "Rabbit"),
+      assertOwnedReference(FeedType, parsed.data.relatedFeedType, userId, "Feed type"),
+    ])
 
     Object.assign(expense, toExpenseDoc(parsed.data))
     await expense.save()

@@ -24,6 +24,19 @@ export function assertOwnedByUser(
   }
 }
 
+export async function assertOwnedReference(
+  model: { exists(filter: Record<string, unknown>): Promise<unknown> },
+  id: string | null | undefined,
+  userId: string,
+  resourceName: string
+): Promise<void> {
+  if (!id) return;
+  const exists = await model.exists({ _id: id, userId });
+  if (!exists) {
+    throw new OwnershipError(`${resourceName} not found on this farm.`);
+  }
+}
+
 /** Rounds to 2 decimal places — use for all currency and weight-in-kg fields. */
 export function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;

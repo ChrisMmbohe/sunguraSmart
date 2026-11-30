@@ -2,8 +2,9 @@
 
 import { auth } from "@clerk/nextjs/server"
 import { revalidatePath } from "next/cache"
-import { dbConnect, FeedType, FeedLog, Expense, ExpenseCategory, PaymentMethod } from "@/database"
-import { round2, nonNegative } from "@/database/utils/ownership.util"
+import { Types } from "mongoose"
+import { dbConnect, FeedType, FeedLog, Expense, ExpenseCategory, PaymentMethod, Cage } from "@/database"
+import { round2, nonNegative, assertOwnedReference } from "@/database/utils/ownership.util"
 import {
   feedTypeFormSchema,
   feedLogFormSchema,
@@ -133,6 +134,10 @@ export async function createFeedLog(values: FeedLogFormValues): Promise<ActionRe
     await dbConnect()
 
     const data = parsed.data
+    await Promise.all([
+      assertOwnedReference(FeedType, data.feedType, userId, "Feed type"),
+      assertOwnedReference(Cage, data.cage, userId, "Cage"),
+    ])
     const feedType = await FeedType.findOne({ _id: data.feedType, userId })
     if (!feedType) return { success: false, error: "Feed type not found on your farm." }
 
@@ -184,6 +189,11 @@ export async function updateFeedLog(id: string, values: FeedLogFormValues): Prom
     const log = await FeedLog.findOne({ _id: id, userId })
     if (!log) return { success: false, error: "Feed log not found on your farm." }
 
+    await Promise.all([
+      assertOwnedReference(FeedType, data.feedType, userId, "Feed type"),
+      assertOwnedReference(Cage, data.cage, userId, "Cage"),
+    ])
+
     // The model's stock-sync hook only fires for brand-new documents (see
     // FeedLog_model's post-save comment), so edits to historical logs
     // reconcile FeedType.stockOnHand by hand: undo the old entry's effect,
@@ -213,11 +223,11 @@ export async function updateFeedLog(id: string, values: FeedLogFormValues): Prom
       await newFeedType.save()
     }
 
-    log.feedType = data.feedType as any
+    log.feedType = new Types.ObjectId(data.feedType)
     log.direction = data.direction
     log.quantity = data.quantity
     log.rabbitsFed = data.rabbitsFed || undefined
-    log.cage = (data.cage || null) as any
+    log.cage = data.cage ? new Types.ObjectId(data.cage) : null
     log.date = new Date(data.date)
     log.notes = data.notes || undefined
     await log.save()

@@ -3,7 +3,8 @@
 import { auth } from "@clerk/nextjs/server"
 import { revalidatePath } from "next/cache"
 import { Types } from "mongoose"
-import { dbConnect, Schedule, ScheduleStatus, RecurrenceFrequency } from "@/database"
+import { dbConnect, Schedule, ScheduleStatus, RecurrenceFrequency, Rabbit } from "@/database"
+import { assertOwnedReference } from "@/database/utils/ownership.util"
 import { scheduleFormSchema, type ScheduleFormValues } from "./types"
 
 export interface ActionResult {
@@ -51,6 +52,7 @@ export async function createSchedule(values: ScheduleFormValues): Promise<Action
     const userId = await getAuthUserId()
     await dbConnect()
 
+    await assertOwnedReference(Rabbit, parsed.data.rabbit, userId, "Rabbit")
     const schedule = new Schedule({ ...toDoc(parsed.data), userId })
     await schedule.save()
 
@@ -75,6 +77,8 @@ export async function updateSchedule(id: string, values: ScheduleFormValues): Pr
     if (!schedule) {
       return { success: false, error: "Schedule item not found on your farm." }
     }
+
+    await assertOwnedReference(Rabbit, parsed.data.rabbit, userId, "Rabbit")
 
     Object.assign(schedule, toDoc(parsed.data))
     if (parsed.data.status) {
