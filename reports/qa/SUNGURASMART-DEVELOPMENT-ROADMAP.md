@@ -18,7 +18,7 @@ No later phase should be considered complete until the following gates are satis
 2. `npm run lint` has no errors and no unresolved new warnings.
 3. Authentication, onboarding, authorization, and tenant-isolation behavior pass live tests.
 4. Core rabbit-farming workflows persist correctly and survive navigation and refresh.
-5. Automated unit, integration, action, component, and end-to-end checks cover critical paths.
+5. Automated tests cover critical paths; browser end-to-end tests are added when stable, meaningful workflows are ready.
 6. The application has loading, error, empty, success, and destructive-action states for audited workflows.
 7. Deployment configuration, secrets, migrations, seed behavior, backups, monitoring, and rollback procedures are documented and verified.
 8. The store page is either intentionally preview-only or is fully implemented as commerce.
@@ -30,7 +30,7 @@ No later phase should be considered complete until the following gates are satis
 | Feed-log Zod/React Hook Form type mismatch prevents production build | Critical | Deployment and normal feed feature use are blocked | Delays every release and makes build-level validation impossible |
 | 64 lint errors and 19 warnings, including `any`, JSX, and React Compiler issues | High | Type safety, maintainability, and CI reliability are degraded | Correctness fixes may be hidden among systemic quality defects |
 | Existing-user onboarding update uses `$setOnInsert` and may leave onboarding incomplete | High | Users can be blocked or incorrectly admitted to the application | Authentication routing, farm isolation, and all tenant-scoped features depend on correct user setup |
-| No automated test infrastructure or test files | High | Regressions and security defects can escape | All later implementation and release work lacks reliable verification |
+| Existing `node:test` checks cover only a few areas; there is no aggregate test command, isolated database integration setup, browser suite, or CI workflow | High | Regressions and security defects can escape | Later implementation and release work lacks reliable, repeatable verification |
 | Cross-tenant and live Clerk/MongoDB behavior is not verified | High | Unauthorized cross-farm access may be possible despite positive structural patterns | Blocks release assurance for every tenant-owned module |
 | Storefront is preview-only and has no checkout, orders, payments, inventory reservations, or fulfillment | Medium | A commercial-looking interface cannot produce or fulfil orders | Commerce scope must be decided to avoid misleading users or scope creep |
 | React Hook Form and compiler warnings affect many dialogs | Medium | Forms may have inconsistent state or future compatibility failures | Blocks stable form quality across core modules |
@@ -186,7 +186,7 @@ No later phase should be considered complete until the following gates are satis
 
 **Objective:** Add repeatable protection for critical code and workflows.
 
-**Exit criterion:** Unit, integration, component, end-to-end, and CI-quality checks exist and run on every proposed change.
+**Exit criterion:** One primary TypeScript unit/integration test suite and core quality checks run locally and in CI. Browser end-to-end tests are introduced when stable, meaningful application workflows are ready.
 
 ### SS-2.1 — Select and configure the project test stack
 
@@ -194,13 +194,13 @@ No later phase should be considered complete until the following gates are satis
 - **Support:** Admin Architect & Developer
 - **Severity:** High
 - **Dependencies:** SS-0.2
-- **Work:** Use Vitest or Jest-compatible TypeScript tooling for unit/integration/component tests and Playwright for browser workflows, unless the repository adds an existing framework. Add scripts and CI-compatible configuration.
+- **Work:** Choose one primary TypeScript unit/integration framework. Retain the existing Vitest setup if it is already functional; otherwise, verify and extend the repository's current `node:test` setup through `tsx` rather than adding a second framework by default. Introduce Playwright as a separate browser-testing layer only when the application supports meaningful end-to-end workflows.
 - **Acceptance criteria:**
-  - Test commands run in clean environments.
-  - Unit, integration, component, and browser suites have documented locations.
-  - Environment variables and test database behavior are isolated.
-  - Test setup does not use real user or production data.
-- **Testing:** Run every test command locally and from CI once configured.
+  - One primary unit/integration test command runs in a clean environment and is suitable for CI.
+  - Test locations and responsibilities are documented; browser tests are deferred until end-to-end workflows are ready.
+  - Test environment variables and database behavior are isolated from real user and production data.
+  - The initial regression suite prioritizes onboarding, farm-data persistence, tenant isolation, and administrative authorization.
+- **Testing:** Run the primary suite locally; verify it in CI when the CI quality-gate task is configured.
 
 ### SS-2.2 — Create isolated database test infrastructure
 
@@ -651,7 +651,7 @@ Test representative mobile, tablet, laptop, and desktop sizes, including:
 
 ### CI and release checks
 
-Required CI checks should include build, lint, TypeScript, unit/integration tests, component tests, security test matrix, and browser smoke tests. Production-release checks should additionally include live environment verification and deployment smoke tests.
+Required CI checks should include build, lint, TypeScript, the primary unit/integration suite, and the security test matrix. Add component and Playwright browser checks when the corresponding test setup and meaningful workflows exist. Production-release checks should additionally include live environment verification and deployment smoke tests.
 
 ## 8. Delivery Slices
 
