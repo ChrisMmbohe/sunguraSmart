@@ -4,8 +4,14 @@ import { z } from "zod";
 import { Types } from "mongoose";
 import { revalidatePath } from "next/cache";
 import { auth } from "@clerk/nextjs/server";
-import { dbConnect, Breeding, BreedingMethod, BreedingStatus, Gender, Rabbit, RabbitStatus, Schedule, ScheduleStatus, ScheduleType } from "@/database";
+import { dbConnect, Breeding, BreedingStatus, Gender, Rabbit, RabbitStatus, Schedule, ScheduleStatus, ScheduleType } from "@/database";
 import { addDays } from "@/database/utils/ownership.util";
+import {
+  breedingFormSchema,
+  editBreedingFormSchema,
+  type BreedingFormValues,
+  type EditBreedingFormValues,
+} from "@/app/breeding/types";
 
 type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -20,21 +26,8 @@ function fail(err: unknown): { ok: false; error: string } {
   return { ok: false, error: err instanceof Error ? err.message : "Something went wrong." };
 }
 
-const createBreedingSchema = z.object({
-  doeId: z.string().min(1, "Select a doe."),
-  buckId: z.string().min(1, "Select a buck."),
-  method: z.nativeEnum(BreedingMethod),
-  pairedDate: z.coerce.date(),
-  notes: z.string().trim().optional(),
-});
-
-export type CreateBreedingInput = z.infer<typeof createBreedingSchema>;
-
-const editBreedingSchema = createBreedingSchema.extend({
-  breedingId: z.string().min(1),
-});
-
-export type EditBreedingInput = z.infer<typeof editBreedingSchema>;
+export type CreateBreedingInput = BreedingFormValues;
+export type EditBreedingInput = EditBreedingFormValues;
 
 const BREEDING_MILESTONES = {
   CONFIRM_PREGNANCY: "confirm_pregnancy",
@@ -92,7 +85,7 @@ async function updateBreedingScheduleItems(userId: string, breedingId: string, s
 export async function createBreedingAction(input: CreateBreedingInput): Promise<ActionResult<{ id: string }>> {
   try {
     const userId = await requireUserId();
-    const parsed = createBreedingSchema.parse(input);
+    const parsed = breedingFormSchema.parse(input);
     await dbConnect();
     const [doe, buck] = await Promise.all([
       Rabbit.findOne({ _id: parsed.doeId, userId, gender: Gender.FEMALE, status: RabbitStatus.ACTIVE }),
@@ -163,7 +156,7 @@ export async function updateBreedingStatusAction(input: UpdateBreedingInput): Pr
 export async function updateBreedingAction(input: EditBreedingInput): Promise<ActionResult> {
   try {
     const userId = await requireUserId();
-    const parsed = editBreedingSchema.parse(input);
+    const parsed = editBreedingFormSchema.parse(input);
     await dbConnect();
     const [breeding, doe, buck] = await Promise.all([
       Breeding.findOne({ _id: parsed.breedingId, userId }),

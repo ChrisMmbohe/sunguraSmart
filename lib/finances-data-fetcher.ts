@@ -71,7 +71,7 @@ export async function getFinanceTransactions(): Promise<FinanceTransactionData[]
       kind: "sale",
       date: new Date(s.date).toISOString(),
       counterparty: s.buyerName,
-      typeLabel: distinctTypes.map(toTitleCase).join(", "),
+      typeLabel: distinctTypes.map((value) => toTitleCase(String(value))).join(", "),
       paymentMethod: s.paymentMethod,
       amount: s.totalAmount,
       relatedRabbitLabel: firstRabbit ? firstRabbit.name || firstRabbit.tagNumber : undefined,

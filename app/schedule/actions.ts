@@ -35,7 +35,9 @@ function toDoc(values: ScheduleFormValues) {
     recurrence: {
       frequency: values.recurrenceFrequency,
       customDays:
-        values.recurrenceFrequency === RecurrenceFrequency.CUSTOM_DAYS ? values.recurrenceCustomDays : undefined,
+        values.recurrenceFrequency === RecurrenceFrequency.CUSTOM_DAYS
+          ? Number(values.recurrenceCustomDays)
+          : undefined,
     },
     notes: values.notes || undefined,
   }

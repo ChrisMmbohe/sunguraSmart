@@ -1,19 +1,20 @@
 /**
  * database/seed/seed.ts
  *
- * Seeds two tenant farms end-to-end: Sunrise Rabbitry (Kiambu) and
- * Janjez Rabbit Farm (Chavakali, Vihiga). Exercises every model and the
+ * Seeds three tenant farms end-to-end: Sunrise Rabbitry (Nairobi),
+ * Janjez Rabbit Farm (Chavakali, Vihiga), and Mugumo Family Rabbitry
+ * (Kerugoya, Kirinyaga). Exercises every model and the
  * business-rule hooks that live on them (breeding maturity/gender
  * checks, litter -> breeding back-propagation, weight/health/feed sync,
  * sale-triggered retirement) so the seeded data is exactly what the
  * app's own validation would have produced, not a shortcut around it.
  *
- * Run with:  npx tsx database/seed/seed.ts
- * (or add a package.json script: "seed": "tsx database/seed/seed.ts")
+ * Run with: npm run seed
+ * Direct invocation: npx tsx database/seed/seed.ts --allow-reset
  *
- * Safety: this ONLY ever deletes documents scoped to FARM_CONFIGS and
- * ROLE_CONFIGS below. It never does a blanket collection wipe, so it is
- * safe to re-run against a shared dev database.
+ * Safety: reset behavior is blocked in production and requires an explicit
+ * --allow-reset flag or SEED_ALLOW_RESET=true. It ONLY deletes documents
+ * scoped to FARM_CONFIGS and ROLE_CONFIGS below.
  */
 
 import path from 'path';
@@ -24,6 +25,12 @@ import dotenv from 'dotenv';
 dotenv.config({ path: path.resolve(__dirname, '../../.env.local') });
 
 import mongoose from 'mongoose';
+import { validateSeedEnvironment } from './seed-safety';
+import {
+  SEED_CONFIG,
+  getSeedReferenceDate,
+  createMulberry32,
+} from './seed-config';
 // Imported directly from each model file rather than the `database/index`
 // barrel: that barrel also re-exports server-only utilities (e.g. a
 // dbConnect helper guarded by the `server-only` package), which throws
@@ -69,19 +76,9 @@ import {
 import { addDays, round2 } from '../utils/ownership.util';
 
 // ---------------------------------------------------------------------------
-// Deterministic PRNG so re-running the seed produces the same "random" data
-// (easier to reason about while building UI against it). Swap for
-// Math.random() if you want fresh data on every run.
+// Deterministic PRNG so re-running the seed produces the same "random" data.
+// Each tenant derives an isolated sequence from the fixed dataset PRNG seed.
 // ---------------------------------------------------------------------------
-function mulberry32(seed: number) {
-  return function () {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 function hashSeed(s: string): number {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
@@ -92,7 +89,11 @@ type Rng = () => number;
 const randInt = (rng: Rng, min: number, max: number) => Math.floor(rng() * (max - min + 1)) + min;
 const pick = <T,>(rng: Rng, arr: T[]): T => arr[randInt(rng, 0, arr.length - 1)];
 const chance = (rng: Rng, p: number) => rng() < p;
-const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
+const SEED_REFERENCE_DATE = getSeedReferenceDate();
+const daysAgo = (n: number) =>
+  new Date(SEED_REFERENCE_DATE.getTime() - n * 86_400_000);
+const daysFromReference = (n: number) =>
+  new Date(SEED_REFERENCE_DATE.getTime() + n * 86_400_000);
 
 // ---------------------------------------------------------------------------
 // Farm configuration
@@ -156,6 +157,27 @@ const FARM_CONFIGS: FarmConfig[] = [
       [CageType.BUCK]: 3,
     },
   },
+  {
+    clerkId: process.env.SEED_STARTER_FARM_CLERK_ID || 'seed_starter_farmer',
+    email: process.env.SEED_STARTER_FARM_EMAIL ||'hojoxi1632@gotypes.com',
+    farmName: 'Mugumo Family Rabbitry',
+    location: 'Kerugoya, Kirinyaga',
+    phone: '+254712345003',
+    currency: 'KES',
+    tagPrefix: 'MFR',
+    breedNames: ['New Zealand White', 'Local Mixed'],
+    foundationDoes: 3,
+    foundationBucks: 2,
+    purchasedAdults: 0,
+    role: 'farmer',
+    cagePlan: {
+      [CageType.BREEDING]: 4,
+      [CageType.MATERNITY]: 1,
+      [CageType.GROW_OUT]: 2,
+      [CageType.QUARANTINE]: 1,
+      [CageType.BUCK]: 2,
+    },
+  },
 ];
 
 type SeedAdminRole =
@@ -177,7 +199,7 @@ interface RoleConfig {
 const ROLE_CONFIGS: RoleConfig[] = [
   {
     clerkId: process.env.SEED_SUPER_ADMIN_CLERK_ID || 'seed_super_admin',
-    email: 'super.admin@sungurasmart.local',
+    email: process.env.SEED_SUPER_ADMIN_EMAIL || 'super.admin@sungurasmart.local',
     farmName: 'SunguraSmart Super Administration',
     role: 'super_admin',
     location: 'Platform',
@@ -185,7 +207,7 @@ const ROLE_CONFIGS: RoleConfig[] = [
   },
   {
     clerkId: process.env.SEED_PLATFORM_ADMIN_CLERK_ID || 'seed_platform_admin',
-    email: 'platform.admin@sungurasmart.local',
+    email: process.env.SEED_PLATFORM_ADMIN_EMAIL || 'platform.admin@sungurasmart.local',
     farmName: 'SunguraSmart Platform Administration',
     role: 'platform_admin',
     location: 'Platform',
@@ -193,7 +215,7 @@ const ROLE_CONFIGS: RoleConfig[] = [
   },
   {
     clerkId: process.env.SEED_SUPPORT_ADMIN_CLERK_ID || 'seed_support_admin',
-    email: 'support.admin@sungurasmart.local',
+    email: process.env.SEED_SUPPORT_ADMIN_EMAIL || 'support.admin@sungurasmart.local',
     farmName: 'SunguraSmart Support',
     role: 'support_admin',
     location: 'Platform',
@@ -201,7 +223,7 @@ const ROLE_CONFIGS: RoleConfig[] = [
   },
   {
     clerkId: process.env.SEED_FINANCE_ADMIN_CLERK_ID || 'seed_finance_admin',
-    email: 'finance.admin@sungurasmart.local',
+    email: process.env.SEED_FINANCE_ADMIN_EMAIL || 'finance.admin@sungurasmart.local',
     farmName: 'SunguraSmart Finance',
     role: 'finance_admin',
     location: 'Platform',
@@ -209,7 +231,7 @@ const ROLE_CONFIGS: RoleConfig[] = [
   },
   {
     clerkId: process.env.SEED_READ_ONLY_ADMIN_CLERK_ID || 'seed_read_only_admin',
-    email: 'readonly.admin@sungurasmart.local',
+    email: process.env.SEED_READ_ONLY_ADMIN_EMAIL || 'readonly.admin@sungurasmart.local',
     farmName: 'SunguraSmart Read-only Administration',
     role: 'read_only_admin',
     location: 'Platform',
@@ -320,8 +342,26 @@ async function seedRoleAccounts() {
   console.log(`Seeded ${ROLE_CONFIGS.length} role accounts: ${ROLE_CONFIGS.map((cfg) => cfg.role).join(', ')}`);
 }
 
+function validateSeedConfigs() {
+  const configuredIds = new Map<string, string>();
+  const configs = [
+    ...FARM_CONFIGS.map((cfg) => ({ clerkId: cfg.clerkId, label: cfg.farmName })),
+    ...ROLE_CONFIGS.map((cfg) => ({ clerkId: cfg.clerkId, label: cfg.role })),
+  ];
+
+  for (const cfg of configs) {
+    const existingLabel = configuredIds.get(cfg.clerkId);
+    if (existingLabel) {
+      throw new Error(
+        `Seed configuration reuses Clerk ID "${cfg.clerkId}" for ${existingLabel} and ${cfg.label}.`
+      );
+    }
+    configuredIds.set(cfg.clerkId, cfg.label);
+  }
+}
+
 async function seedFarm(cfg: FarmConfig) {
-  const rng = mulberry32(hashSeed(cfg.clerkId));
+  const rng = createMulberry32(SEED_CONFIG.randomSeed ^ hashSeed(cfg.clerkId));
   const summary: Record<string, number> = {};
   let tagSeq = 1;
   const nextTag = () => `${cfg.tagPrefix}-${String(tagSeq++).padStart(3, '0')}`;
@@ -569,7 +609,9 @@ async function seedFarm(cfg: FarmConfig) {
       const doe = breedingEligibleDoes[i];
       const buck = pick(rng, activeBucks);
       const gestation = breeds.find((b) => b._id.equals(doe.breed))?.gestationDays ?? 31;
-      const pairedDate = daysAgo(gestation + randInt(rng, 20, 55));
+      const isWeaned = i === 0;
+      const daysSinceKindling = isWeaned ? randInt(rng, 42, 55) : randInt(rng, 14, 35);
+      const pairedDate = daysAgo(gestation + daysSinceKindling);
       const breeding = await pairFor(doe, buck, pairedDate);
 
       breeding.status = BreedingStatus.CONFIRMED_PREGNANT;
@@ -579,7 +621,11 @@ async function seedFarm(cfg: FarmConfig) {
       const kindleDate = breeding.expectedDueDate;
       const bornAlive = randInt(rng, 5, 9);
       const bornDead = chance(rng, 0.3) ? 1 : 0;
-      const isWeaned = i === 0; // first one fully weaned, second still nursing
+      const mortalityEvents = chance(rng, 0.4)
+        ? [{ date: addDays(kindleDate, 4), count: 1, cause: 'crushed by doe' }]
+        : [];
+      const kitsAliveAtWeaning =
+        bornAlive - mortalityEvents.reduce((total, event) => total + event.count, 0);
 
       const litter = await Litter.create({
         userId: cfg.clerkId,
@@ -589,8 +635,10 @@ async function seedFarm(cfg: FarmConfig) {
         kindleDate,
         kitsBornAlive: bornAlive,
         kitsBornDead: bornDead,
-        mortalityEvents: chance(rng, 0.4) ? [{ date: addDays(kindleDate, 4), count: 1, cause: 'crushed by doe' }] : [],
-        kitsWeaned: isWeaned ? Math.max(1, bornAlive - randInt(rng, 0, 2)) : undefined,
+        mortalityEvents,
+        kitsWeaned: isWeaned
+          ? Math.max(1, kitsAliveAtWeaning - randInt(rng, 0, Math.min(2, kitsAliveAtWeaning - 1)))
+          : undefined,
         weaningDate: isWeaned ? addDays(kindleDate, 42) : undefined,
       });
       litterCount++;
@@ -683,17 +731,18 @@ async function seedFarm(cfg: FarmConfig) {
   // what the app's syncFollowUpSchedule server action does)
   // -------------------------------------------------------------------
   const allRabbits = [...does, ...bucks, ...retainedKits];
+  const healthRabbits = allRabbits.filter((rabbit) => rabbit.healthStatus !== HealthStatus.QUARANTINED);
   const healthEvents: { rabbit: IRabbit; type: HealthRecordType; outcome: HealthRecordOutcome; diseaseIdx?: number; cost: number; followUp: boolean }[] =
     [];
 
-  if (allRabbits.length) {
+  if (healthRabbits.length) {
     healthEvents.push(
-      { rabbit: allRabbits[0], type: HealthRecordType.VACCINATION, outcome: HealthRecordOutcome.RECOVERED, cost: 150, followUp: true }
+      { rabbit: healthRabbits[0], type: HealthRecordType.VACCINATION, outcome: HealthRecordOutcome.RECOVERED, cost: 150, followUp: true }
     );
   }
-  if (allRabbits.length > 1) {
+  if (healthRabbits.length > 1) {
     healthEvents.push({
-      rabbit: allRabbits[1],
+      rabbit: healthRabbits[1],
       type: HealthRecordType.ILLNESS,
       outcome: HealthRecordOutcome.RECOVERED,
       diseaseIdx: 0, // coccidiosis
@@ -701,9 +750,9 @@ async function seedFarm(cfg: FarmConfig) {
       followUp: true,
     });
   }
-  if (allRabbits.length > 2) {
+  if (healthRabbits.length > 2) {
     healthEvents.push({
-      rabbit: allRabbits[2],
+      rabbit: healthRabbits[2],
       type: HealthRecordType.ILLNESS,
       outcome: HealthRecordOutcome.CHRONIC,
       diseaseIdx: 1, // pasteurellosis
@@ -711,18 +760,18 @@ async function seedFarm(cfg: FarmConfig) {
       followUp: true,
     });
   }
-  if (allRabbits.length > 3) {
+  if (healthRabbits.length > 3) {
     healthEvents.push({
-      rabbit: allRabbits[3],
+      rabbit: healthRabbits[3],
       type: HealthRecordType.DEWORMING,
       outcome: HealthRecordOutcome.ONGOING,
       cost: 100,
       followUp: false,
     });
   }
-  if (allRabbits.length > 4) {
+  if (healthRabbits.length > 4) {
     healthEvents.push({
-      rabbit: allRabbits[4],
+      rabbit: healthRabbits[4],
       type: HealthRecordType.INJURY,
       outcome: HealthRecordOutcome.ONGOING,
       cost: 300,
@@ -745,7 +794,9 @@ async function seedFarm(cfg: FarmConfig) {
   let healthRecordCount = 0;
   let scheduleCount = 0;
   for (const ev of healthEvents) {
-    const followUpDate = ev.followUp ? addDays(new Date(), randInt(rng, 5, 21)) : undefined;
+    const followUpDate = ev.followUp
+      ? addDays(SEED_REFERENCE_DATE, randInt(rng, 5, 21))
+      : undefined;
     const record = await HealthRecord.create({
       userId: cfg.clerkId,
       rabbit: ev.rabbit._id,
@@ -835,14 +886,14 @@ async function seedFarm(cfg: FarmConfig) {
     {
       title: 'Farm-wide deworming round',
       type: ScheduleType.DEWORMING,
-      dueDate: addDays(new Date(), 10),
+      dueDate: daysFromReference(10),
       recurrence: { frequency: RecurrenceFrequency.CUSTOM_DAYS, customDays: 90 },
       status: ScheduleStatus.PENDING,
     },
     {
       title: 'Pellet stock restock reminder',
       type: ScheduleType.FEEDING_RESTOCK,
-      dueDate: addDays(new Date(), 4),
+      dueDate: daysFromReference(4),
       recurrence: { frequency: RecurrenceFrequency.MONTHLY },
       status: ScheduleStatus.PENDING,
     },
@@ -982,6 +1033,10 @@ async function seedFarm(cfg: FarmConfig) {
 // Entrypoint
 // ---------------------------------------------------------------------------
 async function main() {
+  validateSeedEnvironment(process.env, process.argv);
+
+  validateSeedConfigs();
+
   const uri = process.env.MONGODB_URI;
   if (!uri) {
     throw new Error('MONGODB_URI is not set (checked process.env after loading ../.env.local)');

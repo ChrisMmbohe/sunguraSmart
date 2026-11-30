@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select"
 
 import { createExpense, updateExpense } from "@/app/finances/actions"
-import { expenseFormSchema, type ExpenseFormValues, type FinanceFormOptions, type ExpenseDetailData } from "@/app/finances/types"
+import { expenseFormSchema, type ExpenseFormInput, type ExpenseFormValues, type FinanceFormOptions, type ExpenseDetailData } from "@/app/finances/types"
 import { ExpenseCategory, PaymentMethod } from "@/types/enums"
 
 function toTitleCase(value: string) {
@@ -63,11 +63,11 @@ export function ExpenseFormDialog({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     reset,
     formState: { errors },
-  } = useForm<ExpenseFormValues>({
+  } = useForm<ExpenseFormInput, unknown, ExpenseFormValues>({
     resolver: zodResolver(expenseFormSchema),
     defaultValues: {
       category: ExpenseCategory.UPKEEP,
@@ -112,10 +112,10 @@ export function ExpenseFormDialog({
     }
   }, [open, detail, isEditing, defaultDate, reset])
 
-  const category = watch("category")
-  const paymentMethod = watch("paymentMethod")
-  const relatedRabbit = watch("relatedRabbit")
-  const relatedFeedType = watch("relatedFeedType")
+  const category = useWatch({ control, name: "category" })
+  const paymentMethod = useWatch({ control, name: "paymentMethod" })
+  const relatedRabbit = useWatch({ control, name: "relatedRabbit" })
+  const relatedFeedType = useWatch({ control, name: "relatedFeedType" })
 
   async function onSubmit(values: ExpenseFormValues) {
     setSubmitting(true)

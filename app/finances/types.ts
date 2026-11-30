@@ -88,6 +88,7 @@ export const saleFormSchema = z.object({
 })
 
 export type SaleFormValues = z.infer<typeof saleFormSchema>
+export type SaleFormInput = z.input<typeof saleFormSchema>
 
 // ---------------------------------------------------------------------------
 // Expense
@@ -119,6 +120,7 @@ export const expenseFormSchema = z.object({
 })
 
 export type ExpenseFormValues = z.infer<typeof expenseFormSchema>
+export type ExpenseFormInput = z.input<typeof expenseFormSchema>
 
 // ---------------------------------------------------------------------------
 // Analytics

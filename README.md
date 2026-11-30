@@ -16,6 +16,33 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Development database seed
+
+The demonstration seed creates three independent Kenyan rabbit-farm tenants and
+all supported administrator roles. Run it against a development or test
+database only:
+
+```bash
+npm run seed
+```
+
+The reset is tenant-scoped: it recreates data for the configured seed users
+and never drops unrelated collections or records. Seeding is blocked when
+`NODE_ENV=production` or `SEED_ENV=production`. Direct invocation requires
+explicit confirmation:
+
+```bash
+npx tsx database/seed/seed.ts --allow-reset
+```
+
+The deterministic demo dataset uses dataset version `SUNGURASMART-DEMO-V2`,
+PRNG seed `20261129`, and reference date `2026-11-29`. Override the reference
+date only for an intentional dataset variant:
+
+```bash
+SEED_REFERENCE_DATE=2026-11-29 npm run seed
+```
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

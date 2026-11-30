@@ -53,23 +53,51 @@ FeedLogSchema.plugin(tenantPlugin);
 
 FeedLogSchema.index({ userId: 1, feedType: 1, date: -1 });
 
-FeedLogSchema.pre('save', function (next) {
+FeedLogSchema.pre('save', async function () {
+  if (this.$locals.skipStockSync === true) return;
+  this.$locals.isNewForStockSync = this.isNew;
   this.quantity = round2(this.quantity);
-  next();
+  if (!this.isNew || this.direction !== 'consumption') return;
+
+  const available = await FeedType.findOne({
+    _id: this.feedType,
+    userId: this.userId,
+    stockOnHand: { $gte: this.quantity },
+  }).select({ _id: 1 });
+  if (!available) {
+    const feedType = await FeedType.findOne({ _id: this.feedType, userId: this.userId }).select({
+      stockOnHand: 1,
+    });
+    throw new Error(
+      `Insufficient stock. Available: ${round2(feedType?.stockOnHand ?? 0)}.`,
+    );
+  }
 });
 
 // Keep FeedType.stockOnHand in sync: restocks add, consumption subtracts.
 // Only applied on document creation to avoid double-applying on edits;
 // edits to historical logs should go through a dedicated adjustment flow.
 FeedLogSchema.post('save', async function (doc) {
-  if (!doc.isNew) return;
+  if (doc.$locals.isNewForStockSync !== true) return;
+  if (doc.$locals.skipStockSync === true) return;
 
-  const delta = doc.direction === 'restock' ? doc.quantity : -doc.quantity;
-  const feedType = await FeedType.findOne({ _id: doc.feedType, userId: doc.userId });
-  if (!feedType) return;
+  if (doc.direction === 'restock') {
+    await FeedType.findOneAndUpdate(
+      { _id: doc.feedType, userId: doc.userId },
+      { $inc: { stockOnHand: doc.quantity } },
+    );
+    return;
+  }
 
-  feedType.stockOnHand = Math.max(0, round2(feedType.stockOnHand + delta));
-  await feedType.save();
+  const adjusted = await FeedType.findOneAndUpdate(
+    {
+      _id: doc.feedType,
+      userId: doc.userId,
+      stockOnHand: { $gte: doc.quantity },
+    },
+    { $inc: { stockOnHand: -doc.quantity } },
+  );
+  if (!adjusted) throw new Error('Insufficient stock.');
 });
 
 FeedLogSchema.statics.totalConsumption = async function (

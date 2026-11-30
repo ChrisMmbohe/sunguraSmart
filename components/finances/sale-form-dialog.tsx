@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useForm, useFieldArray } from "react-hook-form"
+import { useForm, useFieldArray, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Plus, Trash2 } from "lucide-react"
 
@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select"
 
 import { createSale, updateSale } from "@/app/finances/actions"
-import { saleFormSchema, type SaleFormValues, type FinanceFormOptions, type SaleDetailData } from "@/app/finances/types"
+import { saleFormSchema, type SaleFormInput, type SaleFormValues, type FinanceFormOptions, type SaleDetailData } from "@/app/finances/types"
 import { SaleItemType, PaymentMethod } from "@/types/enums"
 import { useCurrency } from "@/components/providers/currency-provider"
 
@@ -69,11 +69,10 @@ export function SaleFormDialog({
     register,
     control,
     handleSubmit,
-    watch,
     setValue,
     reset,
     formState: { errors },
-  } = useForm<SaleFormValues>({
+  } = useForm<SaleFormInput, unknown, SaleFormValues>({
     resolver: zodResolver(saleFormSchema),
     defaultValues: {
       buyerName: "",
@@ -111,8 +110,8 @@ export function SaleFormDialog({
     }
   }, [open, detail, isEditing, defaultDate, reset])
 
-  const items = watch("items")
-  const paymentMethod = watch("paymentMethod")
+  const items = useWatch({ control, name: "items" }) ?? []
+  const paymentMethod = useWatch({ control, name: "paymentMethod" })
   const total = items.reduce((sum, i) => sum + (Number(i.quantity) || 0) * (Number(i.unitPrice) || 0), 0)
 
   async function onSubmit(values: SaleFormValues) {
@@ -208,8 +207,8 @@ export function SaleFormDialog({
 
               <div className="grid gap-3">
                 {fields.map((field, index) => {
-                  const itemType = watch(`items.${index}.itemType`)
-                  const rabbitValue = watch(`items.${index}.rabbit`)
+                  const itemType = items[index]?.itemType
+                  const rabbitValue = items[index]?.rabbit
 
                   return (
                     <div key={field.id} className="grid grid-cols-1 items-start gap-3 rounded-lg border border-border/70 bg-background/60 p-3 sm:grid-cols-12 sm:gap-2">

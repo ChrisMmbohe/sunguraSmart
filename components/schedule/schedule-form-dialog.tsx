@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
 import { Button } from "@/components/ui/button"
@@ -59,7 +59,7 @@ export function ScheduleFormDialog({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     reset,
     formState: { errors },
@@ -86,15 +86,17 @@ export function ScheduleFormDialog({
       dueDate: toDateInputValue(schedule?.dueDate ?? defaultDate?.toISOString()),
       status: schedule?.status ?? ScheduleStatus.PENDING,
       recurrenceFrequency: schedule?.recurrenceFrequency ?? RecurrenceFrequency.NONE,
-      recurrenceCustomDays: schedule?.recurrenceCustomDays,
+      recurrenceCustomDays: schedule?.recurrenceCustomDays === undefined
+        ? ""
+        : String(schedule.recurrenceCustomDays),
       notes: schedule?.notes ?? "",
     })
   }, [open, schedule, defaultDate, reset])
 
-  const recurrenceFrequency = watch("recurrenceFrequency")
-  const rabbitValue = watch("rabbit")
-  const typeValue = watch("type")
-  const statusValue = watch("status")
+  const recurrenceFrequency = useWatch({ control, name: "recurrenceFrequency" })
+  const rabbitValue = useWatch({ control, name: "rabbit" })
+  const typeValue = useWatch({ control, name: "type" })
+  const statusValue = useWatch({ control, name: "status" })
 
   async function onSubmit(values: ScheduleFormValues) {
     setSubmitting(true)

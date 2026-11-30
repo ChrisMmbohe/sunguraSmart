@@ -24,7 +24,10 @@ import type { LitterTableData } from "@/app/litters/types";
 
 const schema = z.object({
   date: z.string().min(1, "Date is required."),
-  count: z.coerce.number().int().min(1, "Must log at least 1 kit."),
+  count: z.string().trim().min(1, "Count is required").refine(
+    (value) => Number.isInteger(Number(value)) && Number(value) >= 1,
+    "Must log at least 1 kit.",
+  ),
   cause: z.string().optional(),
 });
 
@@ -42,7 +45,7 @@ export function MortalityDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { date: new Date().toISOString().slice(0, 10), count: 1, cause: "" },
+    defaultValues: { date: new Date().toISOString().slice(0, 10), count: "1", cause: "" },
   });
 
   async function onSubmit(values: FormValues) {
@@ -51,7 +54,7 @@ export function MortalityDialog({
       const result = await logMortalityAction({
         litterId: litter.id,
         date: new Date(values.date),
-        count: values.count,
+        count: Number(values.count),
         cause: values.cause,
       });
       if (result.ok) {

@@ -62,16 +62,19 @@ export const scheduleFormSchema = z
     dueDate: z.string().min(1, "Due date is required"),
     status: z.nativeEnum(ScheduleStatus).optional(), // only surfaced when editing
     recurrenceFrequency: z.nativeEnum(RecurrenceFrequency),
-    recurrenceCustomDays: z.coerce.number().int().min(1).optional(),
+    recurrenceCustomDays: z.string().trim().optional().or(z.literal("")),
     notes: z.string().trim().max(1000).optional().or(z.literal("")),
   })
   .superRefine((data, ctx) => {
-    if (data.recurrenceFrequency === RecurrenceFrequency.CUSTOM_DAYS && !data.recurrenceCustomDays) {
+    if (data.recurrenceFrequency === RecurrenceFrequency.CUSTOM_DAYS) {
+      const days = Number(data.recurrenceCustomDays)
+      if (!data.recurrenceCustomDays || !Number.isInteger(days) || days < 1) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Enter the number of days between occurrences",
         path: ["recurrenceCustomDays"],
       })
+      }
     }
   })
 
