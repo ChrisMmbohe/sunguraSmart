@@ -2,27 +2,16 @@
 
 import { auth, currentUser } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { dbConnect, User } from '@/database';
-import { isSupportedCurrency } from '@/lib/currency';
-
-const farmProfileSchema = z.object({
-  farmName: z.string().trim().min(2, 'Enter a farm name.').max(100, 'Farm name must be 100 characters or fewer.'),
-  location: z.string().trim().max(120, 'Location must be 120 characters or fewer.'),
-  currency: z.string().refine(isSupportedCurrency, 'Choose a supported currency.'),
-});
+import { farmProfileFormSchema, type FarmProfileFormValues } from '@/app/onboarding/types';
 
 export interface OnboardingResult {
   success: boolean;
   error?: string;
 }
 
-export async function completeFarmOnboarding(input: {
-  farmName: string;
-  location: string;
-  currency: string;
-}): Promise<OnboardingResult> {
-  const parsed = farmProfileSchema.safeParse(input);
+export async function completeFarmOnboarding(input: FarmProfileFormValues): Promise<OnboardingResult> {
+  const parsed = farmProfileFormSchema.safeParse(input);
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Check your farm details.' };
   }

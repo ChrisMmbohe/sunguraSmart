@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 // app/litters/types.ts
 // Client-safe types only — no mongoose imports here (see barrel-boundary note
 // in database/index.ts). Import enums directly from '@/types/enums'.
@@ -71,3 +73,37 @@ export interface LitterAnalyticsSummary {
   totalWeaned: number;
   stillbirthRatePct: number; // bornDead / (bornAlive + bornDead)
 }
+
+export const litterFormSchema = z.object({
+  breedingId: z.string().min(1, "Select a breeding pair."),
+  kindleDate: z.coerce.date(),
+  kitsBornAlive: z.coerce.number().int().min(0),
+  kitsBornDead: z.coerce.number().int().min(0),
+  notes: z.string().trim().optional(),
+});
+
+export type LitterFormInput = z.input<typeof litterFormSchema>;
+export type LitterFormValues = z.output<typeof litterFormSchema>;
+
+export const updateLitterFormSchema = litterFormSchema.omit({ breedingId: true }).extend({
+  litterId: z.string().min(1),
+});
+
+export const mortalityFormSchema = z.object({
+  litterId: z.string().min(1),
+  date: z.coerce.date(),
+  count: z.coerce.number().int().min(1, "Count must be at least 1."),
+  cause: z.string().trim().optional(),
+});
+
+export type MortalityFormInput = z.input<typeof mortalityFormSchema>;
+export type MortalityFormValues = z.output<typeof mortalityFormSchema>;
+
+export const weaningFormSchema = z.object({
+  litterId: z.string().min(1),
+  weaningDate: z.coerce.date(),
+  kitsWeaned: z.coerce.number().int().min(0),
+});
+
+export type WeaningFormInput = z.input<typeof weaningFormSchema>;
+export type WeaningFormValues = z.output<typeof weaningFormSchema>;

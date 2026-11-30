@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Plus, Pencil, Trash2, AlertTriangle } from "lucide-react"
 
@@ -68,7 +68,7 @@ export function DiseaseManagerDialog({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     reset,
     formState: { errors },
@@ -77,8 +77,8 @@ export function DiseaseManagerDialog({
     defaultValues: emptyValues,
   })
 
-  const isContagious = watch("isContagious")
-  const defaultSeverity = watch("defaultSeverity")
+  const isContagious = useWatch({ control, name: "isContagious" })
+  const defaultSeverity = useWatch({ control, name: "defaultSeverity" })
 
   React.useEffect(() => {
     if (!open) return
@@ -132,7 +132,7 @@ export function DiseaseManagerDialog({
           <DialogTitle>Disease catalog</DialogTitle>
           <DialogDescription>
             Manage the diseases health records can link to. Diseases still referenced by a health record
-            can't be deleted.
+            can&apos;t be deleted.
           </DialogDescription>
         </DialogHeader>
 

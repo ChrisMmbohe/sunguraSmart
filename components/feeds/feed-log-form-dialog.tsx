@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
 import { Button } from "@/components/ui/button"
@@ -62,7 +62,7 @@ export function FeedLogFormDialog({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     reset,
     formState: { errors },
@@ -111,10 +111,10 @@ export function FeedLogFormDialog({
     }
   }, [open, log, defaultDirection, reset])
 
-  const direction = watch("direction")
-  const feedType = watch("feedType")
-  const cage = watch("cage")
-  const recordExpense = watch("recordExpense")
+  const direction = useWatch({ control, name: "direction" })
+  const feedType = useWatch({ control, name: "feedType" })
+  const cage = useWatch({ control, name: "cage" })
+  const recordExpense = useWatch({ control, name: "recordExpense" })
 
   async function onSubmit(values: FeedLogFormValues) {
     setSubmitting(true)

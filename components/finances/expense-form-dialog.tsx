@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
 import { Button } from "@/components/ui/button"
@@ -63,7 +63,7 @@ export function ExpenseFormDialog({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     reset,
     formState: { errors },
@@ -112,10 +112,10 @@ export function ExpenseFormDialog({
     }
   }, [open, detail, isEditing, defaultDate, reset])
 
-  const category = watch("category")
-  const paymentMethod = watch("paymentMethod")
-  const relatedRabbit = watch("relatedRabbit")
-  const relatedFeedType = watch("relatedFeedType")
+  const category = useWatch({ control, name: "category" })
+  const paymentMethod = useWatch({ control, name: "paymentMethod" })
+  const relatedRabbit = useWatch({ control, name: "relatedRabbit" })
+  const relatedFeedType = useWatch({ control, name: "relatedFeedType" })
 
   async function onSubmit(values: ExpenseFormValues) {
     setSubmitting(true)

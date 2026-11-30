@@ -15,6 +15,8 @@ import {
 import { completeFarmOnboarding } from '@/app/onboarding/actions';
 import { SUPPORTED_CURRENCIES } from '@/lib/currency';
 
+type SupportedCurrency = keyof typeof SUPPORTED_CURRENCIES;
+
 const STEPS = [
   { title: 'Farm profile', description: 'A few details about your rabbitry.' },
   { title: 'Herd setup', description: 'Choose where you are starting from.' },
@@ -29,7 +31,7 @@ export function FarmSetupForm() {
   const [step, setStep] = useState(0);
   const [farmName, setFarmName] = useState('');
   const [location, setLocation] = useState('');
-  const [currency, setCurrency] = useState('KES');
+  const [currency, setCurrency] = useState<SupportedCurrency>('KES');
   const [herdStage, setHerdStage] = useState<HerdStage>('existing');
   const [firstStep, setFirstStep] = useState<FirstStep>('rabbits');
   const [error, setError] = useState('');
@@ -152,7 +154,7 @@ export function FarmSetupForm() {
                   id="currency"
                   name="currency"
                   value={currency}
-                  onChange={(event) => setCurrency(event.target.value)}
+                  onChange={(event) => setCurrency(event.target.value as SupportedCurrency)}
                   className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {Object.entries(SUPPORTED_CURRENCIES).map(([code, item]) => (

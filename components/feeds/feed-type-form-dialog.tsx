@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
 import { Button } from "@/components/ui/button"
@@ -63,7 +63,7 @@ export function FeedTypeFormDialog({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     reset,
     formState: { errors },
@@ -91,8 +91,8 @@ export function FeedTypeFormDialog({
     }
   }, [open, feedType, reset])
 
-  const category = watch("category")
-  const unit = watch("unit")
+  const category = useWatch({ control, name: "category" })
+  const unit = useWatch({ control, name: "unit" })
 
   async function onSubmit(values: FeedTypeFormValues) {
     setSubmitting(true)

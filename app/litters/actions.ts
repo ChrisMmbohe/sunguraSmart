@@ -5,6 +5,15 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@clerk/nextjs/server";
 import { dbConnect, Litter, Breeding, BreedingStatus } from "@/database";
 import { assertOwnedByUser } from "@/database/utils/ownership.util";
+import {
+  litterFormSchema,
+  updateLitterFormSchema,
+  mortalityFormSchema,
+  weaningFormSchema,
+  type LitterFormValues,
+  type MortalityFormValues,
+  type WeaningFormValues,
+} from "@/app/litters/types";
 
 type ActionResult<T = undefined> =
   | { ok: true; data: T }
@@ -27,20 +36,12 @@ function fail(err: unknown): { ok: false; error: string } {
 // Create litter (from a paired / confirmed-pregnant Breeding)
 // ---------------------------------------------------------------------------
 
-const createLitterSchema = z.object({
-  breedingId: z.string().min(1, "Select a breeding pair."),
-  kindleDate: z.coerce.date(),
-  kitsBornAlive: z.coerce.number().int().min(0),
-  kitsBornDead: z.coerce.number().int().min(0),
-  notes: z.string().trim().optional(),
-});
-
-export type CreateLitterInput = z.infer<typeof createLitterSchema>;
+export type CreateLitterInput = LitterFormValues;
 
 export async function createLitterAction(input: CreateLitterInput): Promise<ActionResult<{ id: string }>> {
   try {
     const userId = await requireUserId();
-    const parsed = createLitterSchema.parse(input);
+    const parsed = litterFormSchema.parse(input);
     await dbConnect();
 
     const breeding = await Breeding.findOne({ _id: parsed.breedingId, userId });
@@ -73,20 +74,12 @@ export async function createLitterAction(input: CreateLitterInput): Promise<Acti
 // Edit litter basics (born counts / kindle date / notes)
 // ---------------------------------------------------------------------------
 
-const updateLitterSchema = z.object({
-  litterId: z.string().min(1),
-  kindleDate: z.coerce.date(),
-  kitsBornAlive: z.coerce.number().int().min(0),
-  kitsBornDead: z.coerce.number().int().min(0),
-  notes: z.string().trim().optional(),
-});
-
-export type UpdateLitterInput = z.infer<typeof updateLitterSchema>;
+export type UpdateLitterInput = z.infer<typeof updateLitterFormSchema>;
 
 export async function updateLitterAction(input: UpdateLitterInput): Promise<ActionResult> {
   try {
     const userId = await requireUserId();
-    const parsed = updateLitterSchema.parse(input);
+    const parsed = updateLitterFormSchema.parse(input);
     await dbConnect();
 
     const litter = await Litter.findOne({ _id: parsed.litterId, userId });
@@ -110,19 +103,12 @@ export async function updateLitterAction(input: UpdateLitterInput): Promise<Acti
 // Log a mortality event
 // ---------------------------------------------------------------------------
 
-const logMortalitySchema = z.object({
-  litterId: z.string().min(1),
-  date: z.coerce.date(),
-  count: z.coerce.number().int().min(1, "Count must be at least 1."),
-  cause: z.string().trim().optional(),
-});
-
-export type LogMortalityInput = z.infer<typeof logMortalitySchema>;
+export type LogMortalityInput = MortalityFormValues;
 
 export async function logMortalityAction(input: LogMortalityInput): Promise<ActionResult> {
   try {
     const userId = await requireUserId();
-    const parsed = logMortalitySchema.parse(input);
+    const parsed = mortalityFormSchema.parse(input);
     await dbConnect();
 
     const litter = await Litter.findOne({ _id: parsed.litterId, userId });
@@ -147,18 +133,12 @@ export async function logMortalityAction(input: LogMortalityInput): Promise<Acti
 // Record weaning
 // ---------------------------------------------------------------------------
 
-const recordWeaningSchema = z.object({
-  litterId: z.string().min(1),
-  weaningDate: z.coerce.date(),
-  kitsWeaned: z.coerce.number().int().min(0),
-});
-
-export type RecordWeaningInput = z.infer<typeof recordWeaningSchema>;
+export type RecordWeaningInput = WeaningFormValues;
 
 export async function recordWeaningAction(input: RecordWeaningInput): Promise<ActionResult> {
   try {
     const userId = await requireUserId();
-    const parsed = recordWeaningSchema.parse(input);
+    const parsed = weaningFormSchema.parse(input);
     await dbConnect();
 
     const litter = await Litter.findOne({ _id: parsed.litterId, userId });
