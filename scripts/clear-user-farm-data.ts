@@ -26,6 +26,7 @@ import { Rabbit } from '../database/models/Rabbit_model';
 import { Sale } from '../database/models/Sale_model';
 import { Schedule } from '../database/models/Schedule_model';
 import { User } from '../database/models/User.model';
+import { requireWriteConfirmation, describeDatabaseTarget } from './script-safety';
 import { WeightLog } from '../database/models/WeightLog_model';
 
 type TenantFilter = { userId: string };
@@ -99,6 +100,11 @@ async function main() {
 
   if (!userId || !farmName) {
     throw new Error('Usage: npx tsx scripts/clear-user-farm-data.ts --user=<clerkUserId> --farm=<farmName> [--apply]');
+  }
+
+  console.log(`Database target: ${describeDatabaseTarget(process.env.MONGODB_URI)}`);
+  if (apply) {
+    requireWriteConfirmation('tenant farm data deletion', `user ${userId}, farm ${farmName}`);
   }
 
   await connect();

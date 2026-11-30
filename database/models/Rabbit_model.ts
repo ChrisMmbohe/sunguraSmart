@@ -33,6 +33,7 @@ export interface IRabbit extends Document, ITenantFields {
 
   color?: string;
   markings?: string;
+  imageUrl?: string;
   notes?: string;
 
   deceasedDate?: Date;
@@ -103,6 +104,7 @@ const RabbitSchema = new Schema<IRabbit, IRabbitModel>(
 
     color: { type: String, trim: true },
     markings: { type: String, trim: true },
+    imageUrl: { type: String, trim: true, maxlength: 2048 },
     notes: { type: String, trim: true },
 
     deceasedDate: { type: Date },

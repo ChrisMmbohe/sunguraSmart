@@ -30,6 +30,7 @@ import mongoose from 'mongoose';
 import { Cage } from '../database/models/Cage_model';
 import { Rabbit } from '../database/models/Rabbit_model';
 import { RabbitStatus, CageStatus } from '../types/enums';
+import { requireWriteConfirmation, describeDatabaseTarget } from './script-safety';
 
 async function connect() {
   const uri = process.env.MONGODB_URI;
@@ -42,6 +43,10 @@ async function connect() {
 const DRY_RUN = process.argv.includes('--dry-run');
 
 async function main() {
+  console.log(`Database target: ${describeDatabaseTarget(process.env.MONGODB_URI)}`);
+  if (!DRY_RUN) {
+    requireWriteConfirmation('cage occupancy backfill', 'all tenants');
+  }
   await connect();
 
   const cages = await Cage.find({}).select('label userId status currentRabbit capacity');

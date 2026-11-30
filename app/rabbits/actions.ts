@@ -115,6 +115,7 @@ function toDoc(values: RabbitFormValues) {
     dam: values.dam || null,
     color: values.color || undefined,
     markings: values.markings || undefined,
+    imageUrl: values.imageUrl || undefined,
     notes: values.notes || undefined,
   }
 }

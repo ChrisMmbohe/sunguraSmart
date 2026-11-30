@@ -87,6 +87,7 @@ loadEnvFile('.env');
 import { Cage } from '../database/models/Cage_model';
 import { Rabbit } from '../database/models/Rabbit_model';
 import { RabbitStatus, CageStatus } from '../types/enums';
+import { requireWriteConfirmation, describeDatabaseTarget } from './script-safety';
 
 async function connect() {
   const uri = process.env.MONGODB_URI;
@@ -113,6 +114,10 @@ async function main() {
   const userArg = args.find((a) => a.startsWith('--user='));
   const userIdFilter = userArg ? userArg.split('=')[1] : undefined;
 
+  console.log(`Database target: ${describeDatabaseTarget(process.env.MONGODB_URI)}`);
+  if (apply) {
+    requireWriteConfirmation('cage occupancy reconciliation', userIdFilter ? `tenant ${userIdFilter}` : 'all tenants');
+  }
   await connect();
 
   const cageFilter: Record<string, unknown> = {};

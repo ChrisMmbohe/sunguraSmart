@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import mongoose from 'mongoose';
+import { requireDevelopmentSeed } from './script-safety';
 
 import { Breed } from '../database/models/Breed_model';
 import { User } from '../database/models/User.model';
@@ -121,6 +122,7 @@ function getArgument(name: string): string | undefined {
 async function main() {
   loadEnvFile('.env.local');
   loadEnvFile('.env');
+  requireDevelopmentSeed();
 
   const userId = getArgument('--user');
   const farmName = getArgument('--farm');

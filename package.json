@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test:tenant-isolation": "tsx --test tests/tenant-isolation.test.ts",
     "test:admin-auth": "tsx --test tests/admin-auth.test.ts",
+    "test:script-safety": "tsx --test tests/script-safety.test.ts",
     "backfill:user-roles": "ts-node --compiler-options \"{\\\"module\\\":\\\"CommonJS\\\",\\\"moduleResolution\\\":\\\"node\\\"}\" scripts/backfill-user-roles.ts",
     "seed": "tsx database/seed/seed.ts"
   },

@@ -32,6 +32,7 @@ export interface RabbitTableData {
   lastWeighedAt?: string
   color?: string
   markings?: string
+  imageUrl?: string
   notes?: string
 }
 
@@ -83,6 +84,19 @@ export const rabbitFormSchema = z.object({
   dam: z.string().optional().or(z.literal("")),
   color: z.string().trim().max(60).optional().or(z.literal("")),
   markings: z.string().trim().max(120).optional().or(z.literal("")),
+  imageUrl: z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        value === "" ||
+        value.startsWith("/") ||
+        /^https?:\/\/.+/i.test(value),
+      "Enter a valid image URL or site-relative path"
+    )
+    .max(2048)
+    .optional()
+    .or(z.literal("")),
   notes: z.string().trim().max(1000).optional().or(z.literal("")),
 }).superRefine((values, ctx) => {
   if (values.acquisitionType === AcquisitionType.PURCHASED && values.acquisitionCost === undefined) {

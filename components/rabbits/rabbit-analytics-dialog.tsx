@@ -15,6 +15,7 @@ import { WeightHistoryChart } from "@/components/rabbits/weight-history-chart"
 import { getRabbitAnalytics } from "@/app/rabbits/actions"
 import { Gender } from "@/types/enums"
 import type { RabbitTableData, RabbitAnalytics } from "@/app/rabbits/types"
+import { RabbitAvatar } from "@/components/rabbits/rabbit-avatar"
 
 function formatAge(days?: number): string {
   if (days === undefined) return "Unknown"
@@ -90,10 +91,22 @@ export function RabbitAnalyticsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{rabbit?.name || rabbit?.tagNumber}</DialogTitle>
-          <DialogDescription>
-            {rabbit?.breedName} · #{rabbit?.tagNumber} · {isDoe ? "Doe" : "Buck"}
-          </DialogDescription>
+          <div className="flex items-center gap-3 pr-8">
+            {rabbit && (
+              <RabbitAvatar
+                imageUrl={rabbit.imageUrl}
+                name={rabbit.name}
+                tagNumber={rabbit.tagNumber}
+                className="size-12"
+              />
+            )}
+            <div className="min-w-0">
+              <DialogTitle>{rabbit?.name || rabbit?.tagNumber}</DialogTitle>
+              <DialogDescription>
+                {rabbit?.breedName} · #{rabbit?.tagNumber} · {isDoe ? "Doe" : "Buck"}
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
         {isLoading && <p className="py-8 text-center text-sm text-muted-foreground">Loading analytics…</p>}
