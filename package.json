@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "tsx --test tests/*.test.ts",
+    "test:database": "tsx --test tests/database-infrastructure.test.ts",
     "test:tenant-isolation": "tsx --test tests/tenant-isolation.test.ts",
     "test:admin-auth": "tsx --test tests/admin-auth.test.ts",
     "test:script-safety": "tsx --test tests/script-safety.test.ts",
@@ -61,6 +63,7 @@
     "baseline-browser-mapping": "^2.11.40",
     "eslint": "^9",
     "eslint-config-next": "16.0.1",
+    "mongodb-memory-server": "^11.4.0",
     "tailwindcss": "^4",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
@@ -72,6 +75,7 @@
     "core-js@3.46.0": true,
     "sharp@0.34.5": true,
     "unrs-resolver@1.11.1": true,
+    "mongodb-memory-server@11.4.0": true,
     "@clerk/shared@3.33.0": true
   }
 }
