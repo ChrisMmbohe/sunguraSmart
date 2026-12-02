@@ -230,6 +230,8 @@ No later phase should be considered complete until the following gates are satis
   - Results cover pages, fetchers, server actions, and APIs.
 - **Testing:** Automated integration and browser security tests.
 
+ - **Evidence:** [Tenant-isolation security matrix](/reports/qa/TENANT-ISOLATION-MATRIX.md)
+
 ### SS-2.4 — Add CI build, lint, type, and test gates
 
 - **Primary agent:** QA & Testing Specialist

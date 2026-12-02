@@ -58,6 +58,28 @@ test('foreign tenant rabbit is not returned by tenant-scoped lookup', async () =
   assert.equal(foreignRabbit, null);
 });
 
+test('foreign tenant rabbit cannot be updated or deleted', async () => {
+  const { tenantA, tenantB } = await createTenantFixtures();
+
+  const updateResult = await Rabbit.updateOne(
+    { _id: tenantB.rabbitId, userId: tenantA.userId },
+    { $set: { name: 'Unauthorized mutation' } }
+  );
+  assert.equal(updateResult.matchedCount, 0);
+
+  const deleteResult = await Rabbit.deleteOne({
+    _id: tenantB.rabbitId,
+    userId: tenantA.userId,
+  });
+  assert.equal(deleteResult.deletedCount, 0);
+
+  const tenantBRabbit = await Rabbit.findOneByUser(tenantB.userId, {
+    _id: tenantB.rabbitId,
+  });
+  assert.ok(tenantBRabbit);
+  assert.notEqual(tenantBRabbit.name, 'Unauthorized mutation');
+});
+
 test('reset can return to no records after tenant fixtures', async () => {
   await createTenantFixtures();
   await resetDatabase();
