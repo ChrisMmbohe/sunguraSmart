@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { clerkClient } from "@clerk/nextjs/server"
 import { dbConnect, AdminAuditLog, User } from "@/database"
 import { requireAdminPermission } from "@/lib/admin-auth"
+import type { UserRole } from "@/database"
 
 export async function setUserAccountStatus(clerkId: string, status: "active" | "suspended", reason: string) {
   if (!["active", "suspended"].includes(status)) return { success: false, error: "Invalid account status." }
@@ -36,10 +37,13 @@ export async function setUserAccountStatus(clerkId: string, status: "active" | "
 
 export async function setUserRole(
   clerkId: string,
-  role: "farmer" | "super_admin" | "platform_admin" | "support_admin" | "finance_admin" | "read_only_admin",
+  role: UserRole,
 ) {
   const admin = await requireAdminPermission("manage_admins")
   if (!clerkId.trim()) return { success: false, error: "Invalid user." }
+  if (!["farmer", "super_admin", "platform_admin", "support_admin", "finance_admin", "read_only_admin"].includes(role)) {
+    return { success: false, error: "Invalid role." }
+  }
   if (clerkId === admin.userId) return { success: false, error: "You cannot change your own role." }
 
   await dbConnect()

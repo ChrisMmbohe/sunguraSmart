@@ -63,6 +63,7 @@ export async function getRabbitsForTable(): Promise<RabbitTableData[]> {
     lastWeighedAt: r.lastWeighedAt ? new Date(r.lastWeighedAt).toISOString() : undefined,
     color: r.color,
     markings: r.markings,
+    imageUrl: r.imageUrl,
     notes: r.notes,
   }))
 }

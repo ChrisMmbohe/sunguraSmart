@@ -11,7 +11,9 @@ import {
   ScheduleStatus,
   ScheduleType,
   HealthRecordOutcome,
+  Rabbit,
 } from "@/database"
+import { assertOwnedReference } from "@/database/utils/ownership.util"
 import {
   healthRecordFormSchema,
   diseaseFormSchema,
@@ -113,6 +115,11 @@ export async function createHealthRecord(values: HealthRecordFormValues): Promis
     const userId = await getAuthUserId()
     await dbConnect()
 
+    await Promise.all([
+      assertOwnedReference(Rabbit, parsed.data.rabbit, userId, "Rabbit"),
+      assertOwnedReference(Disease, parsed.data.disease, userId, "Disease"),
+    ])
+
     const record = new HealthRecord({ ...toRecordDoc(parsed.data), userId })
     await record.save()
 
@@ -146,6 +153,11 @@ export async function updateHealthRecord(id: string, values: HealthRecordFormVal
     if (!record) {
       return { success: false, error: "Health record not found on your farm." }
     }
+
+    await Promise.all([
+      assertOwnedReference(Rabbit, parsed.data.rabbit, userId, "Rabbit"),
+      assertOwnedReference(Disease, parsed.data.disease, userId, "Disease"),
+    ])
 
     Object.assign(record, toRecordDoc(parsed.data))
     await record.save()

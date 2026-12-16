@@ -17,6 +17,7 @@ import {
   ExpenseCategory,
   PaymentMethod,
 } from "@/database"
+import { assertOwnedReference } from "@/database/utils/ownership.util"
 import {
   breedFormSchema,
   rabbitFormSchema,
@@ -37,6 +38,22 @@ export interface ActionResult {
   success: boolean
   error?: string
   fieldErrors?: Partial<Record<keyof RabbitFormValues, string>>
+}
+
+interface WeightLogSnapshot {
+  recordedAt: Date
+  weightKg: number
+}
+
+interface LitterSnapshot {
+  doe: unknown
+  kitsBornAlive?: number
+}
+
+interface HealthRecordSnapshot {
+  type: string
+  date: Date
+  outcome: string
 }
 
 async function getAuthUserId(): Promise<string> {
@@ -98,6 +115,7 @@ function toDoc(values: RabbitFormValues) {
     dam: values.dam || null,
     color: values.color || undefined,
     markings: values.markings || undefined,
+    imageUrl: values.imageUrl || undefined,
     notes: values.notes || undefined,
   }
 }
@@ -140,6 +158,13 @@ export async function createRabbit(values: RabbitFormValues): Promise<ActionResu
     const userId = await getAuthUserId()
     await dbConnect()
 
+    await Promise.all([
+      assertOwnedReference(Breed, parsed.data.breed, userId, "Breed"),
+      assertOwnedReference(Cage, parsed.data.cage, userId, "Cage"),
+      assertOwnedReference(Rabbit, parsed.data.sire, userId, "Sire"),
+      assertOwnedReference(Rabbit, parsed.data.dam, userId, "Dam"),
+    ])
+
     const rabbit = new Rabbit({ ...toDoc(parsed.data), userId })
     if (parsed.data.cage) {
       const cageInUse = await Rabbit.exists({
@@ -174,6 +199,13 @@ export async function updateRabbit(id: string, values: RabbitFormValues): Promis
     if (!rabbit) {
       return { success: false, error: "Rabbit not found on your farm." }
     }
+
+    await Promise.all([
+      assertOwnedReference(Breed, parsed.data.breed, userId, "Breed"),
+      assertOwnedReference(Cage, parsed.data.cage, userId, "Cage"),
+      assertOwnedReference(Rabbit, parsed.data.sire, userId, "Sire"),
+      assertOwnedReference(Rabbit, parsed.data.dam, userId, "Dam"),
+    ])
 
     if (parsed.data.cage && String(rabbit.cage ?? "") !== parsed.data.cage) {
       const cageInUse = await Rabbit.exists({
@@ -244,6 +276,9 @@ export async function logWeight(rabbitId: string, values: WeightLogFormValues): 
     if (!rabbit) {
       return { success: false, error: "Rabbit not found on your farm." }
     }
+    if (rabbit.status !== RabbitStatus.ACTIVE) {
+      return { success: false, error: "Weight logs can only be added to active rabbits." }
+    }
 
     await WeightLog.create({
       userId,
@@ -268,6 +303,9 @@ export async function logWeight(rabbitId: string, values: WeightLogFormValues): 
  */
 export async function setRabbitStatus(id: string, status: RabbitStatus): Promise<ActionResult> {
   try {
+    if (!Object.values(RabbitStatus).includes(status)) {
+      return { success: false, error: "Invalid rabbit status." }
+    }
     const userId = await getAuthUserId()
     await dbConnect()
 
@@ -313,12 +351,12 @@ export async function getRabbitAnalytics(rabbitId: string): Promise<AnalyticsRes
     }
 
     const [weightLogs, litters, healthRecordCount, lastHealthRecord] = await Promise.all([
-      WeightLog.find({ userId, rabbit: rabbit._id }).sort({ recordedAt: 1 }).lean<any[]>(),
+      WeightLog.find({ userId, rabbit: rabbit._id }).sort({ recordedAt: 1 }).lean<WeightLogSnapshot[]>(),
       Litter.find({ userId, $or: [{ doe: rabbit._id }, { buck: rabbit._id }] })
         .sort({ kindleDate: 1 })
-        .lean<any[]>(),
+        .lean<LitterSnapshot[]>(),
       HealthRecord.countDocuments({ userId, rabbit: rabbit._id }),
-      HealthRecord.findOne({ userId, rabbit: rabbit._id }).sort({ date: -1 }).lean<any>(),
+      HealthRecord.findOne({ userId, rabbit: rabbit._id }).sort({ date: -1 }).lean<HealthRecordSnapshot | null>(),
     ])
 
     const weightHistory = weightLogs.map((w) => ({

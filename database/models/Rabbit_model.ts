@@ -3,6 +3,8 @@ import { tenantPlugin, ITenantFields } from '../plugins/_tenantPlugin';
 import { Gender, RabbitStatus, HealthStatus, AcquisitionType, RabbitPurpose, CageStatus } from '../../types/enums';
 import { daysBetween } from '../utils/ownership.util';
 import { Cage } from './Cage_model';
+import { Breed } from './Breed_model';
+import type { ICage } from './Cage_model';
 
 export interface IRabbit extends Document, ITenantFields {
   _id: Types.ObjectId;
@@ -33,6 +35,7 @@ export interface IRabbit extends Document, ITenantFields {
 
   color?: string;
   markings?: string;
+  imageUrl?: string;
   notes?: string;
 
   deceasedDate?: Date;
@@ -103,6 +106,7 @@ const RabbitSchema = new Schema<IRabbit, IRabbitModel>(
 
     color: { type: String, trim: true },
     markings: { type: String, trim: true },
+    imageUrl: { type: String, trim: true, maxlength: 2048 },
     notes: { type: String, trim: true },
 
     deceasedDate: { type: Date },
@@ -139,8 +143,61 @@ const CAGE_RELEASING_STATUSES: RabbitStatus[] = [
   RabbitStatus.TRANSFERRED,
 ];
 
+const TERMINAL_STATUSES: RabbitStatus[] = [
+  RabbitStatus.DECEASED,
+  RabbitStatus.SOLD,
+  RabbitStatus.TRANSFERRED,
+];
+
 RabbitSchema.pre('save', async function (next) {
   try {
+    const duplicate = await Rabbit.findOne({
+      userId: this.userId,
+      tagNumber: this.tagNumber,
+      _id: { $ne: this._id },
+    }).select('_id').lean();
+    if (duplicate) {
+      return next(new Error('A rabbit with this tag number already exists on your farm.'));
+    }
+
+    // Lifecycle transitions are terminal unless the rabbit is being retired
+    // or reactivated. This prevents status edits from producing records that
+    // contradict one another (for example, sold + active cage assignment).
+    if (!this.isNew && this.isModified('status')) {
+      const previous = await Rabbit.findOne({ _id: this._id, userId: this.userId })
+        .select('status')
+        .lean<{ status: RabbitStatus } | null>();
+
+      if (previous && previous.status !== this.status) {
+        if (TERMINAL_STATUSES.includes(previous.status)) {
+          return next(new Error(`A ${previous.status} rabbit cannot change lifecycle status.`));
+        }
+        if (this.status === RabbitStatus.ACTIVE && previous.status !== RabbitStatus.RETIRED) {
+          return next(new Error('Only a retired rabbit can be returned to active status.'));
+        }
+      }
+    }
+
+    if (!this.isNew && this.isModified('healthStatus') && this.healthStatus === HealthStatus.DECEASED) {
+      this.status = RabbitStatus.DECEASED;
+    }
+    if (this.status === RabbitStatus.DECEASED && this.healthStatus !== HealthStatus.DECEASED) {
+      this.healthStatus = HealthStatus.DECEASED;
+    }
+
+    if (this.acquisitionDate && this.acquisitionDate.getTime() > Date.now()) {
+      return next(new Error('Acquisition date cannot be in the future.'));
+    }
+    if (this.dateOfBirth && this.dateOfBirth.getTime() > Date.now()) {
+      return next(new Error('Date of birth cannot be in the future.'));
+    }
+    if (this.dateOfBirth && this.acquisitionDate && this.dateOfBirth > this.acquisitionDate) {
+      return next(new Error('Date of birth cannot be after the acquisition date.'));
+    }
+
+    const breed = await Breed.findOne({ _id: this.breed, userId: this.userId }).select('_id').lean();
+    if (!breed) return next(new Error('Assigned breed must belong to this farm.'));
+
     // Gender sanity check against parents when lineage is known.
     if (this.isModified('sire') && this.sire) {
       const sire = await Rabbit.findOne({ _id: this.sire, userId: this.userId });
@@ -163,17 +220,19 @@ RabbitSchema.pre('save', async function (next) {
       return next(new Error('A rabbit cannot be its own dam.'));
     }
 
-    // Death/status consistency.
-    if (this.status === RabbitStatus.DECEASED) {
-      this.healthStatus = HealthStatus.DECEASED;
-      if (!this.deceasedDate) this.deceasedDate = new Date();
+    if (this.sire) {
+      const sire = await Rabbit.findOne({ _id: this.sire, userId: this.userId }).select('gender').lean();
+      if (!sire) return next(new Error('Assigned sire must belong to this farm.'));
+      if (sire.gender !== Gender.MALE) return next(new Error('Assigned sire must be a male rabbit.'));
+    }
+    if (this.dam) {
+      const dam = await Rabbit.findOne({ _id: this.dam, userId: this.userId }).select('gender').lean();
+      if (!dam) return next(new Error('Assigned dam must belong to this farm.'));
+      if (dam.gender !== Gender.FEMALE) return next(new Error('Assigned dam must be a female rabbit.'));
     }
 
-    // Capture whichever cage this rabbit currently occupies *before* we
-    // potentially clear it below. Mongoose's post-save hook only sees the
-    // document after the write, so the prior value must be read here or
-    // it's lost — this is what the previous implementation missed,
-    // leaving stale "occupied" cages behind on every status change.
+    // Capture whichever cage this rabbit currently occupies before a terminal
+    // status transition clears it. The post-save hook uses this snapshot.
     if (!this.isNew && (this.isModified('cage') || this.isModified('status'))) {
       const previous = await Rabbit.findById(this._id)
         .select('cage')
@@ -181,12 +240,33 @@ RabbitSchema.pre('save', async function (next) {
       this.$locals.priorCage = previous?.cage ?? null;
     }
 
-    // A rabbit that has left the active population (deceased/sold/
-    // transferred) no longer physically occupies a cage — clear it here
-    // so the Rabbit document itself stays consistent with reality. The
-    // post-save hook below handles releasing the Cage side of things.
-    if (this.isModified('status') && CAGE_RELEASING_STATUSES.includes(this.status) && this.cage) {
+    // Terminal lifecycle changes automatically release their current cage.
+    if (!this.isNew && this.isModified('status') && CAGE_RELEASING_STATUSES.includes(this.status)) {
       this.cage = null;
+    }
+
+    if (this.cage) {
+      const cage = await Cage.findOne({ _id: this.cage, userId: this.userId }).lean<ICage | null>();
+      if (!cage) return next(new Error('Assigned cage must belong to this farm.'));
+      if (TERMINAL_STATUSES.includes(this.status)) {
+        return next(new Error('A sold, deceased, or transferred rabbit cannot occupy a cage.'));
+      }
+
+      const occupiedCount = await Rabbit.countDocuments({
+        userId: this.userId,
+        cage: this.cage,
+        status: { $in: [RabbitStatus.ACTIVE, RabbitStatus.RETIRED] },
+        _id: { $ne: this._id },
+      });
+      if (occupiedCount >= cage.capacity) {
+        return next(new Error(`The assigned cage is already at full capacity (${cage.capacity}).`));
+      }
+    }
+
+    // Death/status consistency.
+    if (this.status === RabbitStatus.DECEASED) {
+      this.healthStatus = HealthStatus.DECEASED;
+      if (!this.deceasedDate) this.deceasedDate = new Date();
     }
 
     next();
@@ -203,23 +283,37 @@ RabbitSchema.pre('save', async function (next) {
 //      hook above already nulled `cage`, so this hook releases the cage
 //      it used to occupy.
 RabbitSchema.post('save', async function (doc) {
-  if (!doc.isModified?.('cage')) return;
-
   const priorCage = doc.$locals?.priorCage as Types.ObjectId | null | undefined;
 
   if (priorCage && String(priorCage) !== String(doc.cage ?? '')) {
     await Cage.findOneAndUpdate(
-      { _id: priorCage, userId: doc.userId },
+      { _id: priorCage, userId: doc.userId, currentRabbit: doc._id },
       { currentRabbit: null, status: CageStatus.EMPTY }
     );
   }
 
-  if (doc.cage) {
+  if (doc.cage && !TERMINAL_STATUSES.includes(doc.status)) {
     await Cage.findOneAndUpdate(
       { _id: doc.cage, userId: doc.userId },
       { currentRabbit: doc._id, status: CageStatus.OCCUPIED }
     );
   }
+});
+
+RabbitSchema.post('findOneAndDelete', async function (doc) {
+  if (!doc?.cage) return;
+  await Cage.findOneAndUpdate(
+    { _id: doc.cage, userId: doc.userId, currentRabbit: doc._id },
+    { currentRabbit: null, status: CageStatus.EMPTY }
+  );
+});
+
+RabbitSchema.post('deleteOne', { document: true, query: false }, async function (doc) {
+  if (!doc?.cage) return;
+  await Cage.findOneAndUpdate(
+    { _id: doc.cage, userId: doc.userId, currentRabbit: doc._id },
+    { currentRabbit: null, status: CageStatus.EMPTY }
+  );
 });
 
 // ---- Aggregation statics (Dashboard) ----

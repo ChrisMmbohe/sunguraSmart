@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { deleteRabbit } from "@/app/rabbits/actions"
 import type { RabbitTableData } from "@/app/rabbits/types"
+import { RabbitAvatar } from "@/components/rabbits/rabbit-avatar"
 
 export function DeleteRabbitDialog({
   open,
@@ -44,12 +45,24 @@ export function DeleteRabbitDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete this rabbit?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {rabbit
-              ? `This permanently removes ${rabbit.name || rabbit.tagNumber} and cannot be undone. Weight logs and health records tied to this rabbit will remain, orphaned.`
-              : ""}
-          </AlertDialogDescription>
+          <div className="flex items-center gap-3">
+            {rabbit && (
+              <RabbitAvatar
+                imageUrl={rabbit.imageUrl}
+                name={rabbit.name}
+                tagNumber={rabbit.tagNumber}
+                className="size-11"
+              />
+            )}
+            <div>
+              <AlertDialogTitle>Delete this rabbit?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {rabbit
+                  ? `This permanently removes ${rabbit.name || rabbit.tagNumber} and cannot be undone. Weight logs and health records tied to this rabbit will remain, orphaned.`
+                  : ""}
+              </AlertDialogDescription>
+            </div>
+          </div>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>

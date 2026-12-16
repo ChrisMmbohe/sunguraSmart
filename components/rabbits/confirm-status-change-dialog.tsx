@@ -14,6 +14,7 @@ import {
 import { setRabbitStatus } from "@/app/rabbits/actions"
 import { RabbitStatus } from "@/types/enums"
 import type { RabbitTableData } from "@/app/rabbits/types"
+import { RabbitAvatar } from "@/components/rabbits/rabbit-avatar"
 
 const STATUS_COPY: Record<
   RabbitStatus,
@@ -89,8 +90,20 @@ export function ConfirmStatusChangeDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{copy.title}</AlertDialogTitle>
-          <AlertDialogDescription>{copy.description(displayName)}</AlertDialogDescription>
+          <div className="flex items-center gap-3">
+            {rabbit && (
+              <RabbitAvatar
+                imageUrl={rabbit.imageUrl}
+                name={rabbit.name}
+                tagNumber={rabbit.tagNumber}
+                className="size-11"
+              />
+            )}
+            <div>
+              <AlertDialogTitle>{copy.title}</AlertDialogTitle>
+              <AlertDialogDescription>{copy.description(displayName)}</AlertDialogDescription>
+            </div>
+          </div>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>

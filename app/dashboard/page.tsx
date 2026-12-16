@@ -26,6 +26,8 @@ import {
   Skull,
 } from "lucide-react"
 import { auth } from "@clerk/nextjs/server"
+import { redirect } from "next/navigation"
+import { resolveOnboardingRoute } from "@/lib/onboarding-routing"
 import {
   dbConnect,
   Rabbit,
@@ -247,6 +249,12 @@ const kes = new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES",
 
 export default async function Page() {
   const { userId } = await auth()
+  if (userId) {
+    const decision = await resolveOnboardingRoute(userId, "/dashboard")
+    if (decision.destination) redirect(decision.destination)
+  } else {
+    redirect("/sign-in")
+  }
   const stats = userId ? await getDashboardStats(userId) : emptyStats
 
   return (

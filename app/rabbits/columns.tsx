@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
 import { RowActions } from "@/components/rabbits/row-actions"
+import { RabbitAvatar } from "@/components/rabbits/rabbit-avatar"
 import { RabbitStatus, HealthStatus, Gender } from "@/types/enums"
 import type { RabbitTableData } from "@/app/rabbits/types"
 
@@ -71,12 +72,6 @@ export const columns: ColumnDef<RabbitTableData>[] = [
     cell: ({ row, table }) => {
       const rabbit = row.original
       const displayName = rabbit.name || `Rabbit ${rabbit.tagNumber}`
-      const initials = displayName
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join("")
-        .toUpperCase()
 
       return (
         <button
@@ -84,9 +79,12 @@ export const columns: ColumnDef<RabbitTableData>[] = [
           onClick={() => table.options.meta?.onViewAnalytics(rabbit)}
           className="group flex min-w-[170px] items-center gap-3 text-left"
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-muted font-mono text-xs font-semibold text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-            {initials || "R"}
-          </span>
+          <RabbitAvatar
+            imageUrl={rabbit.imageUrl}
+            name={rabbit.name}
+            tagNumber={rabbit.tagNumber}
+            className="size-9 shrink-0 transition-shadow group-hover:ring-2 group-hover:ring-primary/20"
+          />
           <span className="min-w-0">
             <span className="block truncate font-medium text-foreground group-hover:text-primary">{displayName}</span>
             <span className="mt-0.5 block text-xs text-muted-foreground">

@@ -18,6 +18,7 @@
 
 import path from 'path';
 import dotenv from 'dotenv';
+import { requireDevelopmentSeed } from '../../scripts/script-safety';
 // This file lives at database/seed/seed.ts, so .env.local (at the repo
 // root) is two levels up. __dirname-relative so this resolves correctly
 // regardless of the cwd the script is invoked from.
@@ -87,6 +88,12 @@ function hashSeed(s: string): number {
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
   return h;
 }
+
+const SEED_RABBIT_IMAGES = [
+  '/1bgrmvd.png',
+  '/2bgrmvd.png',
+  '/Smart Rabbit Farm Management.png',
+];
 
 type Rng = () => number;
 const randInt = (rng: Rng, min: number, max: number) => Math.floor(rng() * (max - min + 1)) + min;
@@ -176,7 +183,7 @@ interface RoleConfig {
 
 const ROLE_CONFIGS: RoleConfig[] = [
   {
-    clerkId: process.env.SEED_SUPER_ADMIN_CLERK_ID || 'seed_super_admin',
+    clerkId: process.env.SEED_SUPER_ADMIN_CLERK_ID || '',
     email: 'super.admin@sungurasmart.local',
     farmName: 'SunguraSmart Super Administration',
     role: 'super_admin',
@@ -184,7 +191,7 @@ const ROLE_CONFIGS: RoleConfig[] = [
     phone: '',
   },
   {
-    clerkId: process.env.SEED_PLATFORM_ADMIN_CLERK_ID || 'seed_platform_admin',
+    clerkId: process.env.SEED_PLATFORM_ADMIN_CLERK_ID || '',
     email: 'platform.admin@sungurasmart.local',
     farmName: 'SunguraSmart Platform Administration',
     role: 'platform_admin',
@@ -192,7 +199,7 @@ const ROLE_CONFIGS: RoleConfig[] = [
     phone: '',
   },
   {
-    clerkId: process.env.SEED_SUPPORT_ADMIN_CLERK_ID || 'seed_support_admin',
+    clerkId: process.env.SEED_SUPPORT_ADMIN_CLERK_ID || '',
     email: 'support.admin@sungurasmart.local',
     farmName: 'SunguraSmart Support',
     role: 'support_admin',
@@ -200,7 +207,7 @@ const ROLE_CONFIGS: RoleConfig[] = [
     phone: '',
   },
   {
-    clerkId: process.env.SEED_FINANCE_ADMIN_CLERK_ID || 'seed_finance_admin',
+    clerkId: process.env.SEED_FINANCE_ADMIN_CLERK_ID || '',
     email: 'finance.admin@sungurasmart.local',
     farmName: 'SunguraSmart Finance',
     role: 'finance_admin',
@@ -208,7 +215,7 @@ const ROLE_CONFIGS: RoleConfig[] = [
     phone: '',
   },
   {
-    clerkId: process.env.SEED_READ_ONLY_ADMIN_CLERK_ID || 'seed_read_only_admin',
+    clerkId: process.env.SEED_READ_ONLY_ADMIN_CLERK_ID || '',
     email: 'readonly.admin@sungurasmart.local',
     farmName: 'SunguraSmart Read-only Administration',
     role: 'read_only_admin',
@@ -449,6 +456,7 @@ async function seedFarm(cfg: FarmConfig) {
       purpose: RabbitPurpose.BREEDING_STOCK,
       cage,
       color: pick(rng, ['White', 'Grey', 'Brown', 'Black', 'Broken']),
+      imageUrl: pick(rng, SEED_RABBIT_IMAGES),
     });
     does.push(doe);
   }
@@ -472,6 +480,7 @@ async function seedFarm(cfg: FarmConfig) {
       purpose: RabbitPurpose.BREEDING_STOCK,
       cage: isRetired ? null : cage,
       color: pick(rng, ['White', 'Grey', 'Brown', 'Black', 'Broken']),
+      imageUrl: pick(rng, SEED_RABBIT_IMAGES),
     });
     bucks.push(buck);
   }
@@ -499,6 +508,7 @@ async function seedFarm(cfg: FarmConfig) {
       purpose: RabbitPurpose.BREEDING_STOCK,
       cage: takeCage(pool ?? [], ref),
       color: pick(rng, ['White', 'Grey', 'Brown']),
+      imageUrl: pick(rng, SEED_RABBIT_IMAGES),
     });
     purchased.push(rabbit);
     if (gender === Gender.FEMALE) does.push(rabbit);
@@ -528,17 +538,20 @@ async function seedFarm(cfg: FarmConfig) {
     if (rabbit.status !== RabbitStatus.ACTIVE) continue;
     const entries = randInt(rng, 3, 5);
     const makeStale = staleCount < Math.ceil(allFoundation.length * 0.2);
+    const latestDaysBack = makeStale ? randInt(rng, 55, 90) : randInt(rng, 5, 20);
+    const startingWeight = rabbit.gender === Gender.MALE
+      ? round2(2.7 + rng() * 0.8)
+      : round2(2.4 + rng() * 0.8);
     for (let e = 0; e < entries; e++) {
-      const daysBack = makeStale
-        ? randInt(rng, 55, 90) - e * 15
-        : randInt(rng, 5, 85) - e * 20;
-      if (daysBack < 0) continue;
+      const ageFromNow = latestDaysBack + (entries - 1 - e) * 30;
+      if (ageFromNow > 365) continue;
+      const weightKg = round2(startingWeight + e * (0.12 + rng() * 0.12));
       await WeightLog.create({
         userId: cfg.clerkId,
         rabbit: rabbit._id,
-        weightKg: round2(3.2 + rng() * 2.3),
-        recordedAt: daysAgo(daysBack),
-        notes: e === 0 ? 'Routine monthly weigh-in' : undefined,
+        weightKg,
+        recordedAt: daysAgo(ageFromNow),
+        notes: e === entries - 1 ? 'Routine monthly weigh-in' : 'Growth monitoring',
       });
     }
     if (makeStale) staleCount++;
@@ -580,6 +593,11 @@ async function seedFarm(cfg: FarmConfig) {
       const bornAlive = randInt(rng, 5, 9);
       const bornDead = chance(rng, 0.3) ? 1 : 0;
       const isWeaned = i === 0; // first one fully weaned, second still nursing
+      const mortalityEvents = chance(rng, 0.4)
+        ? [{ date: addDays(kindleDate, 4), count: 1, cause: 'crushed by doe' }]
+        : [];
+      const kitsAliveAtWeaning =
+        bornAlive - mortalityEvents.reduce((total, event) => total + event.count, 0);
 
       const litter = await Litter.create({
         userId: cfg.clerkId,
@@ -589,8 +607,10 @@ async function seedFarm(cfg: FarmConfig) {
         kindleDate,
         kitsBornAlive: bornAlive,
         kitsBornDead: bornDead,
-        mortalityEvents: chance(rng, 0.4) ? [{ date: addDays(kindleDate, 4), count: 1, cause: 'crushed by doe' }] : [],
-        kitsWeaned: isWeaned ? Math.max(1, bornAlive - randInt(rng, 0, 2)) : undefined,
+        mortalityEvents,
+        kitsWeaned: isWeaned
+          ? kitsAliveAtWeaning - randInt(rng, 0, Math.min(2, kitsAliveAtWeaning - 1))
+          : undefined,
         weaningDate: isWeaned ? addDays(kindleDate, 42) : undefined,
       });
       litterCount++;
@@ -615,16 +635,26 @@ async function seedFarm(cfg: FarmConfig) {
           acquisitionDate: kindleDate,
           purpose: chance(rng, 0.6) ? RabbitPurpose.MEAT : RabbitPurpose.BREEDING_STOCK,
           cage: isWeaned ? takeCage(cagesByType[CageType.GROW_OUT] ?? [], { i: retainedKits.length }) : null,
+          imageUrl: pick(rng, SEED_RABBIT_IMAGES),
+          color: pick(rng, ['White', 'Grey', 'Brown', 'Black', 'Broken']),
         });
         retainedKits.push(kit);
 
         if (isWeaned) {
+          const weaningWeight = round2(0.9 + rng() * 0.6);
           await WeightLog.create({
             userId: cfg.clerkId,
             rabbit: kit._id,
-            weightKg: round2(0.9 + rng() * 0.6),
+            weightKg: weaningWeight,
             recordedAt: addDays(kindleDate, 42),
             notes: 'Weaning weight',
+          });
+          await WeightLog.create({
+            userId: cfg.clerkId,
+            rabbit: kit._id,
+            weightKg: round2(weaningWeight + 0.25 + rng() * 0.35),
+            recordedAt: addDays(kindleDate, 70),
+            notes: 'Post-weaning growth check',
           });
         }
       }
@@ -982,6 +1012,21 @@ async function seedFarm(cfg: FarmConfig) {
 // Entrypoint
 // ---------------------------------------------------------------------------
 async function main() {
+  requireDevelopmentSeed();
+
+  const missingAdminIds = [
+    'SEED_SUPER_ADMIN_CLERK_ID',
+    'SEED_PLATFORM_ADMIN_CLERK_ID',
+    'SEED_SUPPORT_ADMIN_CLERK_ID',
+    'SEED_FINANCE_ADMIN_CLERK_ID',
+    'SEED_READ_ONLY_ADMIN_CLERK_ID',
+  ].filter((key) => !process.env[key]);
+  if (missingAdminIds.length > 0) {
+    throw new Error(
+      `Development seed requires explicit administrator Clerk IDs: ${missingAdminIds.join(', ')}`
+    );
+  }
+
   const uri = process.env.MONGODB_URI;
   if (!uri) {
     throw new Error('MONGODB_URI is not set (checked process.env after loading ../.env.local)');

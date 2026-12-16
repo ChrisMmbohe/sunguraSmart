@@ -26,6 +26,7 @@ import {
 import { Gender, RabbitStatus, HealthStatus, AcquisitionType, RabbitPurpose } from "@/types/enums"
 import { rabbitFormSchema, type RabbitFormValues, type RabbitFormOptions, type RabbitTableData } from "@/app/rabbits/types"
 import { createBreed, createRabbit, updateRabbit } from "@/app/rabbits/actions"
+import { RabbitAvatar } from "@/components/rabbits/rabbit-avatar"
 
 const NONE = "__none__"
 
@@ -48,6 +49,7 @@ function toFormValues(rabbit?: RabbitTableData): RabbitFormValues {
     dam: rabbit?.damId ?? "",
     color: rabbit?.color ?? "",
     markings: rabbit?.markings ?? "",
+    imageUrl: rabbit?.imageUrl ?? "",
     notes: rabbit?.notes ?? "",
   }
 }
@@ -409,6 +411,31 @@ export function RabbitFormDialog({
             <div className="space-y-1.5">
               <Label htmlFor="markings">Markings</Label>
               <Input id="markings" value={values.markings} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("markings", e.target.value)} />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-[auto_1fr] items-center gap-4 rounded-lg border bg-muted/20 p-3">
+            <RabbitAvatar
+              imageUrl={values.imageUrl}
+              name={values.name}
+              tagNumber={values.tagNumber}
+              className="size-16"
+            />
+            <div className="space-y-1.5">
+              <Label htmlFor="imageUrl">Rabbit image URL</Label>
+              <Input
+                id="imageUrl"
+                type="url"
+                placeholder="/rabbit.jpg or https://..."
+                value={values.imageUrl}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("imageUrl", e.target.value)}
+              />
+              {fieldErrors.imageUrl && (
+                <p className="text-xs text-destructive">{fieldErrors.imageUrl}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Use a public image URL or a site-relative path.
+              </p>
             </div>
           </div>
 

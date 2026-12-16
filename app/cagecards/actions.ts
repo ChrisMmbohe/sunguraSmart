@@ -133,11 +133,13 @@ export async function assignRabbitToCage(cageId: string, rabbitId: string): Prom
     const [cage, rabbit, occupantCount] = await Promise.all([
       Cage.findOne({ _id: cageId, userId }),
       Rabbit.findOne({ _id: rabbitId, userId }),
-      Rabbit.countDocuments({ userId, cage: cageId, status: RabbitStatus.ACTIVE }),
+      Rabbit.countDocuments({ userId, cage: cageId, status: RabbitStatus.ACTIVE, _id: { $ne: rabbitId } }),
     ])
-
     if (!cage) return { success: false, error: "Cage not found on your farm." }
     if (!rabbit) return { success: false, error: "Rabbit not found on your farm." }
+    if (rabbit.status !== RabbitStatus.ACTIVE) {
+      return { success: false, error: "Only active rabbits can be assigned to a cage." }
+    }
     if (occupantCount >= cage.capacity) {
       return { success: false, error: `${cage.label} is already at full capacity (${cage.capacity}).` }
     }

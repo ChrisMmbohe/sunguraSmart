@@ -2,6 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import mongoose from "mongoose"
 import { User } from "../database/models/User.model"
+import { requireWriteConfirmation, describeDatabaseTarget } from "./script-safety"
 
 function loadEnvLocal() {
   const envPath = path.resolve(process.cwd(), ".env.local")
@@ -25,6 +26,8 @@ async function main() {
   loadEnvLocal()
   const mongoUri = process.env.MONGODB_URI
   if (!mongoUri) throw new Error("MONGODB_URI is not configured.")
+  console.log(`Database target: ${describeDatabaseTarget(mongoUri)}`)
+  requireWriteConfirmation("user role backfill", "all users")
   await mongoose.connect(mongoUri)
   const result = await User.updateMany(
     { role: { $exists: false } },

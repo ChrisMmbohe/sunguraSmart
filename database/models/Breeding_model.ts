@@ -70,6 +70,45 @@ BreedingSchema.index({ userId: 1, buck: 1 });
 
 BreedingSchema.pre('validate', async function (next) {
   try {
+    if (!this.isNew) {
+      const current = await (this.constructor as IBreedingModel).findById(this._id).select('status');
+      if (current && current.status !== this.status) {
+        const allowed: Partial<Record<BreedingStatus, BreedingStatus[]>> = {
+          [BreedingStatus.PLANNED]: [BreedingStatus.PAIRED, BreedingStatus.FAILED, BreedingStatus.ABORTED],
+          [BreedingStatus.PAIRED]: [BreedingStatus.CONFIRMED_PREGNANT, BreedingStatus.KINDLED, BreedingStatus.FAILED, BreedingStatus.ABORTED],
+          [BreedingStatus.CONFIRMED_PREGNANT]: [BreedingStatus.KINDLED, BreedingStatus.WEANED, BreedingStatus.FAILED, BreedingStatus.ABORTED],
+          [BreedingStatus.KINDLED]: [BreedingStatus.WEANED],
+        };
+        if (!allowed[current.status]?.includes(this.status)) {
+          return next(new Error(`Invalid breeding status transition from ${current.status} to ${this.status}.`));
+        }
+      }
+    }
+
+    if (this.pairedDate.getTime() > Date.now()) {
+      return next(new Error('Paired date cannot be in the future.'));
+    }
+
+    if (this.confirmedPregnantDate) {
+      if (this.confirmedPregnantDate.getTime() < this.pairedDate.getTime()) {
+        return next(new Error('Pregnancy confirmation cannot precede the paired date.'));
+      }
+      if (this.confirmedPregnantDate.getTime() > Date.now()) {
+        return next(new Error('Pregnancy confirmation cannot be in the future.'));
+      }
+    }
+    if (this.actualKindleDate) {
+      if (this.actualKindleDate.getTime() < this.pairedDate.getTime()) {
+        return next(new Error('Kindling date cannot precede the paired date.'));
+      }
+      if (this.confirmedPregnantDate && this.actualKindleDate.getTime() < this.confirmedPregnantDate.getTime()) {
+        return next(new Error('Kindling date cannot precede pregnancy confirmation.'));
+      }
+      if (this.actualKindleDate.getTime() > Date.now()) {
+        return next(new Error('Kindling date cannot be in the future.'));
+      }
+    }
+
     const [doe, buck] = await Promise.all([
       Rabbit.findOne({ _id: this.doe, userId: this.userId }),
       Rabbit.findOne({ _id: this.buck, userId: this.userId }),
@@ -87,6 +126,9 @@ BreedingSchema.pre('validate', async function (next) {
     if (doe.healthStatus === HealthStatus.SICK || doe.healthStatus === HealthStatus.QUARANTINED) {
       return next(new Error('Doe is currently marked unwell and cannot be paired.'));
     }
+    if (buck.healthStatus === HealthStatus.SICK || buck.healthStatus === HealthStatus.QUARANTINED) {
+      return next(new Error('Buck is currently marked unwell and cannot be paired.'));
+    }
 
     // Maturity check using the doe's breed gestation/maturity config.
     if (doe.dateOfBirth) {
@@ -95,6 +137,14 @@ BreedingSchema.pre('validate', async function (next) {
       const ageDays = Math.floor((Date.now() - doe.dateOfBirth.getTime()) / 86_400_000);
       if (ageDays < maturityAgeDays) {
         return next(new Error('Doe has not yet reached breeding maturity age.'));
+      }
+    }
+    if (buck.dateOfBirth) {
+      const breed = await Breed.findOne({ _id: buck.breed, userId: this.userId });
+      const maturityAgeDays = breed?.maturityAgeDays ?? 150;
+      const ageDays = Math.floor((Date.now() - buck.dateOfBirth.getTime()) / 86_400_000);
+      if (ageDays < maturityAgeDays) {
+        return next(new Error('Buck has not yet reached breeding maturity age.'));
       }
     }
 

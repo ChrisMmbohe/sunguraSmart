@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { logWeight } from "@/app/rabbits/actions"
 import type { RabbitTableData } from "@/app/rabbits/types"
+import { RabbitAvatar } from "@/components/rabbits/rabbit-avatar"
 
 export function LogWeightDialog({
   open,
@@ -61,10 +62,22 @@ export function LogWeightDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Log weight</DialogTitle>
-          <DialogDescription>
-            {rabbit ? `Record a new weight reading for ${rabbit.name || rabbit.tagNumber}.` : ""}
-          </DialogDescription>
+          <div className="flex items-center gap-3 pr-8">
+            {rabbit && (
+              <RabbitAvatar
+                imageUrl={rabbit.imageUrl}
+                name={rabbit.name}
+                tagNumber={rabbit.tagNumber}
+                className="size-10"
+              />
+            )}
+            <div>
+              <DialogTitle>Log weight</DialogTitle>
+              <DialogDescription>
+                {rabbit ? `Record a new weight reading for ${rabbit.name || rabbit.tagNumber}.` : ""}
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
