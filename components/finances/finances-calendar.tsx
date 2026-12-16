@@ -121,7 +121,7 @@ export function FinancesCalendar({
               const dayItems = itemsByDay.get(keyFor(day)) ?? []
               const revenue = dayItems.filter((i) => i.kind === "sale").reduce((s, i) => s + i.amount, 0)
               const expenses = dayItems.filter((i) => i.kind === "expense").reduce((s, i) => s + i.amount, 0)
-              const net = revenue - expenses
+              const net = Math.round((revenue - expenses + Number.EPSILON) * 100) / 100
 
               return (
                 <div

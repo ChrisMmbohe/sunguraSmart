@@ -65,8 +65,9 @@ const saleItemSchema = z
     itemType: z.nativeEnum(SaleItemType),
     rabbit: z.string().optional().or(z.literal("")),
     description: z.string().trim().max(200).optional().or(z.literal("")),
-    quantity: z.coerce.number().min(1, "Quantity must be at least 1"),
-    unitPrice: z.coerce.number().min(0, "Unit price can't be negative"),
+    quantity: z.coerce.number().finite().int("Quantity must be a whole number").min(1, "Quantity must be at least 1"),
+    unitPrice: z.coerce.number().finite("Enter a valid unit price").min(0, "Unit price can't be negative")
+      .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 0.000001, "Use at most 2 decimal places"),
   })
   .superRefine((item, ctx) => {
     if (item.itemType === SaleItemType.LIVE_RABBIT && !item.rabbit) {
@@ -83,7 +84,7 @@ export const saleFormSchema = z.object({
   buyerContact: z.string().trim().max(120).optional().or(z.literal("")),
   items: z.array(saleItemSchema).min(1, "Add at least one item"),
   paymentMethod: z.nativeEnum(PaymentMethod),
-  date: z.string().min(1, "Date is required"),
+  date: z.string().min(1, "Date is required").refine((value) => !Number.isNaN(new Date(value).getTime()), "Enter a valid date"),
   notes: z.string().trim().max(1000).optional().or(z.literal("")),
 })
 
@@ -109,9 +110,10 @@ export interface ExpenseDetailData {
 export const expenseFormSchema = z.object({
   category: z.nativeEnum(ExpenseCategory),
   description: z.string().trim().min(1, "Description is required").max(200),
-  amount: z.coerce.number().min(0.01, "Enter an amount greater than 0"),
+  amount: z.coerce.number().finite("Enter a valid amount").min(0.01, "Enter an amount greater than 0")
+    .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 0.000001, "Use at most 2 decimal places"),
   paymentMethod: z.nativeEnum(PaymentMethod),
-  date: z.string().min(1, "Date is required"),
+  date: z.string().min(1, "Date is required").refine((value) => !Number.isNaN(new Date(value).getTime()), "Enter a valid date"),
   relatedRabbit: z.string().optional().or(z.literal("")),
   relatedFeedType: z.string().optional().or(z.literal("")),
   vendor: z.string().trim().max(120).optional().or(z.literal("")),

@@ -307,6 +307,15 @@ No later phase should be considered complete until the following gates are satis
   - Empty ranges return meaningful zero or empty states, not stale data.
 - **Testing:** Calculation unit tests, report integration tests, and dashboard workflow tests.
 
+#### SS-3.4 financial definitions
+
+- **Revenue:** the sum of persisted `Sale.totalAmount` values for the authenticated tenant and reporting period.
+- **Expenses:** the sum of persisted `Expense.amount` values for the authenticated tenant and reporting period.
+- **Net profit:** revenue minus expenses, calculated from two-decimal monetary values.
+- **Profit margin:** net profit divided by revenue, expressed as a percentage; it is `0` when revenue is zero.
+- **Persisted precision:** sale totals and expense amounts are rounded to two decimal places before persistence. Aggregated totals and breakdowns use the same two-decimal result.
+- **Tenant scope:** all finance summaries and reporting periods are scoped by `userId`; cross-tenant records are excluded.
+
 ### SS-3.5 — Validation and deletion behavior
 
 - **Primary agent:** SunguraSmart Admin Architect & Developer

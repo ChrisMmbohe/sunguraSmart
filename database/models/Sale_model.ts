@@ -43,8 +43,25 @@ const SaleItemSchema = new Schema<ISaleItem>(
     itemType: { type: String, enum: Object.values(SaleItemType), required: true },
     rabbit: { type: Schema.Types.ObjectId, ref: 'Rabbit', default: null },
     description: { type: String, trim: true },
-    quantity: { type: Number, required: true, min: 1, default: 1 },
-    unitPrice: { type: Number, required: true, min: 0 },
+    quantity: {
+      type: Number,
+      required: true,
+      min: 1,
+      default: 1,
+      validate: {
+        validator: (value: number) => Number.isInteger(value),
+        message: 'Quantity must be a whole number.',
+      },
+    },
+    unitPrice: {
+      type: Number,
+      required: true,
+      min: 0,
+      validate: {
+        validator: (value: number) => Number.isFinite(value),
+        message: 'Unit price must be a finite amount.',
+      },
+    },
   },
   { _id: false }
 );
@@ -70,7 +87,12 @@ SaleSchema.plugin(tenantPlugin);
 SaleSchema.index({ userId: 1, date: -1 });
 
 SaleSchema.pre('validate', function (next) {
-  this.totalAmount = round2(this.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0));
+  this.items.forEach((item) => {
+    item.unitPrice = round2(item.unitPrice);
+  });
+  this.totalAmount = round2(
+    this.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0)
+  );
   next();
 });
 
@@ -119,7 +141,7 @@ SaleSchema.statics.totalRevenue = async function (userId: string, from?: Date, t
     { $match: match },
     { $group: { _id: null, total: { $sum: '$totalAmount' } } },
   ]);
-  return result[0]?.total ?? 0;
+  return round2(result[0]?.total ?? 0);
 };
 
 SaleSchema.statics.revenueByItemType = async function (userId: string, from?: Date, to?: Date) {
@@ -137,7 +159,7 @@ SaleSchema.statics.revenueByItemType = async function (userId: string, from?: Da
       },
     },
   ]);
-  return result.map((r) => ({ itemType: r._id, total: r.total }));
+  return result.map((r) => ({ itemType: r._id, total: round2(r.total) }));
 };
 
 SaleSchema.statics.monthlyRevenueTrend = async function (userId: string, months = 6) {
@@ -157,7 +179,11 @@ SaleSchema.statics.monthlyRevenueTrend = async function (userId: string, months 
     { $sort: { '_id.year': 1, '_id.month': 1 } },
   ]);
 
-  return result.map((r) => ({ year: r._id.year, month: r._id.month, total: r.total }));
+  return result.map((r) => ({
+    year: r._id.year,
+    month: r._id.month,
+    total: round2(r.total),
+  }));
 };
 
 export const Sale = (models.Sale as ISaleModel) || model<ISale, ISaleModel>('Sale', SaleSchema);

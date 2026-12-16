@@ -6,6 +6,8 @@ import { FeedType } from '../database/models/FeedType_model';
 import { HealthRecord } from '../database/models/HealthRecord_model';
 import { Rabbit } from '../database/models/Rabbit_model';
 import { Breed } from '../database/models/Breed_model';
+import { Sale } from '../database/models/Sale_model';
+import { Expense } from '../database/models/Expense_model';
 import {
   resetDatabase,
   startIsolatedDatabase,
@@ -24,6 +26,9 @@ import {
   RecurrenceFrequency,
   ScheduleStatus,
   ScheduleType,
+  SaleItemType,
+  ExpenseCategory,
+  PaymentMethod,
 } from '../types/enums';
 
 before(async () => {
@@ -145,4 +150,82 @@ test('the latest health record determines rabbit health status', async () => {
 
   const corrected = await Rabbit.findById(rabbit._id);
   assert.equal(corrected?.healthStatus, HealthStatus.SICK);
+});
+
+test('finance totals reconcile by tenant, period, and two-decimal rounding', async () => {
+  const tenant = 'finance-reconciliation-user';
+  const otherTenant = 'other-finance-user';
+  const from = new Date('2026-01-01T00:00:00.000Z');
+  const to = new Date('2026-01-31T23:59:59.999Z');
+
+  await Sale.create({
+    userId: tenant,
+    buyerName: 'Test buyer',
+    items: [{ itemType: SaleItemType.MEAT, quantity: 3, unitPrice: 5000 }],
+    totalAmount: 0,
+    paymentMethod: PaymentMethod.CASH,
+    date: new Date('2026-01-15T12:00:00.000Z'),
+  });
+  await Expense.create({
+    userId: tenant,
+    category: ExpenseCategory.FEED,
+    description: 'Feed purchase',
+    amount: 6500.25,
+    paymentMethod: PaymentMethod.CASH,
+    date: new Date('2026-01-20T12:00:00.000Z'),
+  });
+
+  await Sale.create({
+    userId: otherTenant,
+    buyerName: 'Other tenant buyer',
+    items: [{ itemType: SaleItemType.MEAT, quantity: 100, unitPrice: 100 }],
+    totalAmount: 0,
+    paymentMethod: PaymentMethod.CASH,
+    date: new Date('2026-01-16T12:00:00.000Z'),
+  });
+  await Expense.create({
+    userId: otherTenant,
+    category: ExpenseCategory.FEED,
+    description: 'Other tenant expense',
+    amount: 9000,
+    paymentMethod: PaymentMethod.CASH,
+    date: new Date('2026-01-16T12:00:00.000Z'),
+  });
+
+  const report = await Expense.getNetProfitReport(tenant, from, to);
+  assert.equal(report.totalRevenue, 15000);
+  assert.equal(report.totalExpenses, 6500.25);
+  assert.equal(report.netProfit, 8499.75);
+  assert.equal(report.profitMarginPct, 56.67);
+
+  const itemBreakdown = await Sale.revenueByItemType(tenant, from, to);
+  assert.deepEqual(itemBreakdown, [{ itemType: SaleItemType.MEAT, total: 15000 }]);
+
+  const categoryBreakdown = await Expense.expensesByCategory(tenant, from, to);
+  assert.deepEqual(categoryBreakdown, [{ category: ExpenseCategory.FEED, total: 6500.25 }]);
+
+  await assert.rejects(
+    Sale.create({
+      userId: tenant,
+      buyerName: 'Invalid sale',
+      items: [{ itemType: SaleItemType.MEAT, quantity: 1.5, unitPrice: Number.NaN }],
+      totalAmount: 0,
+      paymentMethod: PaymentMethod.CASH,
+      date: new Date('2026-01-15T12:00:00.000Z'),
+    }),
+  );
+
+  await assert.rejects(
+    Expense.create({
+      userId: tenant,
+      category: ExpenseCategory.OTHER,
+      description: 'Invalid expense',
+      amount: Number.NaN,
+      paymentMethod: PaymentMethod.CASH,
+      date: new Date('2026-01-15T12:00:00.000Z'),
+    }),
+  );
+
+  assert.equal(await Sale.totalRevenue(tenant, new Date('2027-01-01'), new Date('2027-01-31')), 0);
+  assert.equal(await Expense.totalExpenses(tenant, new Date('2027-01-01'), new Date('2027-01-31')), 0);
 });
