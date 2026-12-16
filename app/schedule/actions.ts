@@ -82,15 +82,23 @@ export async function updateSchedule(id: string, values: ScheduleFormValues): Pr
 
     Object.assign(schedule, toDoc(parsed.data))
     if (parsed.data.status) {
-      schedule.status = parsed.data.status
-      if (parsed.data.status === ScheduleStatus.COMPLETED && !schedule.completedDate) {
-        schedule.completedDate = new Date()
+      if (parsed.data.status === ScheduleStatus.COMPLETED && schedule.status !== ScheduleStatus.COMPLETED) {
+        schedule.status = ScheduleStatus.PENDING
+        await schedule.save()
+        const completed = await Schedule.markCompleted(userId, schedule._id)
+        if (!completed) return { success: false, error: "Schedule item not found on your farm." }
+      } else {
+        schedule.status = parsed.data.status
+        if (parsed.data.status === ScheduleStatus.COMPLETED) {
+          schedule.completedDate = schedule.completedDate ?? new Date()
+        } else {
+          schedule.completedDate = undefined
+        }
+        await schedule.save()
       }
-      if (parsed.data.status !== ScheduleStatus.COMPLETED) {
-        schedule.completedDate = undefined
-      }
+    } else {
+      await schedule.save()
     }
-    await schedule.save()
 
     revalidatePath("/schedule")
     return { success: true }

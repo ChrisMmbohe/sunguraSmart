@@ -11,7 +11,11 @@ import {
   ScheduleStatus,
   ScheduleType,
   HealthRecordOutcome,
+  HealthRecordType,
+  RecurrenceFrequency,
   Rabbit,
+  HealthStatus,
+  RabbitStatus,
 } from "@/database"
 import { assertOwnedReference } from "@/database/utils/ownership.util"
 import {
@@ -71,11 +75,12 @@ async function syncFollowUpSchedule(
   healthRecordId: string,
   rabbitId: string,
   followUpDate: Date | undefined,
+  outcome: HealthRecordOutcome,
   label: string
 ) {
   const existing = await Schedule.findOne({ userId, relatedHealthRecord: healthRecordId })
 
-  if (!followUpDate) {
+  if (!followUpDate || outcome === HealthRecordOutcome.RECOVERED || outcome === HealthRecordOutcome.DECEASED) {
     if (existing && OPEN_SCHEDULE_STATUSES.includes(existing.status)) {
       existing.status = ScheduleStatus.CANCELLED
       await existing.save()
@@ -94,15 +99,26 @@ async function syncFollowUpSchedule(
     return
   }
 
-  await Schedule.create({
-    userId,
-    title: label,
-    type: ScheduleType.HEALTH_CHECK,
-    // rabbit: rabbitId,
-    rabbit: new mongoose.Types.ObjectId(rabbitId),
-    dueDate: followUpDate,
-    relatedHealthRecord: healthRecordId,
-  })
+  try {
+    await Schedule.updateOne(
+      { userId, relatedHealthRecord: healthRecordId },
+      {
+        $setOnInsert: {
+          userId,
+          title: label,
+          type: ScheduleType.HEALTH_CHECK,
+          rabbit: new mongoose.Types.ObjectId(rabbitId),
+          dueDate: followUpDate,
+          status: ScheduleStatus.PENDING,
+          recurrence: { frequency: RecurrenceFrequency.NONE },
+          relatedHealthRecord: healthRecordId,
+        },
+      },
+      { upsert: true }
+    )
+  } catch (err) {
+    if (!(err && typeof err === "object" && "code" in err && err.code === 11000)) throw err
+  }
 }
 
 export async function createHealthRecord(values: HealthRecordFormValues): Promise<ActionResult> {
@@ -128,6 +144,7 @@ export async function createHealthRecord(values: HealthRecordFormValues): Promis
       String(record._id),
       String(record.rabbit),
       record.followUpDate,
+      record.outcome,
       `Follow-up: ${parsed.data.type.replace(/_/g, " ")}`
     )
 
@@ -167,6 +184,7 @@ export async function updateHealthRecord(id: string, values: HealthRecordFormVal
       String(record._id),
       String(record.rabbit),
       record.followUpDate,
+      record.outcome,
       `Follow-up: ${parsed.data.type.replace(/_/g, " ")}`
     )
 
@@ -183,15 +201,35 @@ export async function deleteHealthRecord(id: string): Promise<ActionResult> {
     const userId = await getAuthUserId()
     await dbConnect()
 
-    const result = await HealthRecord.deleteOne({ _id: id, userId })
-    if (result.deletedCount === 0) {
+    const record = await HealthRecord.findOne({ _id: id, userId })
+    if (!record) {
       return { success: false, error: "Health record not found on your farm." }
     }
+    await HealthRecord.deleteOne({ _id: id, userId })
 
     const linkedSchedule = await Schedule.findOne({ userId, relatedHealthRecord: id })
     if (linkedSchedule && OPEN_SCHEDULE_STATUSES.includes(linkedSchedule.status)) {
       linkedSchedule.status = ScheduleStatus.CANCELLED
       await linkedSchedule.save()
+    }
+
+    const latest = await HealthRecord.findOne({ userId, rabbit: record.rabbit }).sort({ date: -1, createdAt: -1 })
+    const rabbit = await Rabbit.findOne({ _id: record.rabbit, userId })
+    if (rabbit) {
+      if (!latest) {
+        rabbit.healthStatus = HealthStatus.HEALTHY
+      } else if (latest.outcome === HealthRecordOutcome.DECEASED) {
+        rabbit.healthStatus = HealthStatus.DECEASED
+        rabbit.status = RabbitStatus.DECEASED
+        rabbit.deceasedDate = rabbit.deceasedDate ?? latest.date
+      } else if (latest.outcome === HealthRecordOutcome.RECOVERED) {
+        rabbit.healthStatus = HealthStatus.HEALTHY
+      } else if (latest.outcome === HealthRecordOutcome.CHRONIC) {
+        rabbit.healthStatus = HealthStatus.RECOVERING
+      } else if (latest.type === HealthRecordType.ILLNESS || latest.type === HealthRecordType.INJURY) {
+        rabbit.healthStatus = HealthStatus.SICK
+      }
+      await rabbit.save()
     }
 
     revalidatePath("/health")
@@ -215,8 +253,17 @@ export async function setHealthRecordOutcome(id: string, outcome: HealthRecordOu
 
     record.outcome = outcome
     await record.save()
+    await syncFollowUpSchedule(
+      userId,
+      String(record._id),
+      String(record.rabbit),
+      record.followUpDate,
+      record.outcome,
+      `Follow-up: ${record.type.replace(/_/g, " ")}`
+    )
 
     revalidatePath("/health")
+    revalidatePath("/schedule")
     return { success: true }
   } catch (err) {
     return { success: false, error: describeError(err) }

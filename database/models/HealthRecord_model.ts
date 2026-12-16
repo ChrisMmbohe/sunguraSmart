@@ -56,9 +56,16 @@ HealthRecordSchema.post('save', async function (doc) {
   const rabbit = await Rabbit.findOne({ _id: doc.rabbit, userId: doc.userId });
   if (!rabbit) return;
 
+  const latestRecord = await HealthRecord.findOne({
+    userId: doc.userId,
+    rabbit: doc.rabbit,
+  }).sort({ date: -1, createdAt: -1 });
+
+  if (!latestRecord) return;
+
   let nextStatus: HealthStatus | null = null;
 
-  switch (doc.outcome) {
+  switch (latestRecord.outcome) {
     case HealthRecordOutcome.DECEASED:
       nextStatus = HealthStatus.DECEASED;
       break;
@@ -70,7 +77,7 @@ HealthRecordSchema.post('save', async function (doc) {
       break;
     case HealthRecordOutcome.ONGOING:
       nextStatus =
-        doc.type === HealthRecordType.ILLNESS || doc.type === HealthRecordType.INJURY
+        latestRecord.type === HealthRecordType.ILLNESS || latestRecord.type === HealthRecordType.INJURY
           ? HealthStatus.SICK
           : rabbit.healthStatus;
       break;
@@ -80,7 +87,7 @@ HealthRecordSchema.post('save', async function (doc) {
     rabbit.healthStatus = nextStatus;
     if (nextStatus === HealthStatus.DECEASED) {
       rabbit.status = RabbitStatus.DECEASED;
-      rabbit.deceasedDate = rabbit.deceasedDate ?? doc.date;
+      rabbit.deceasedDate = rabbit.deceasedDate ?? latestRecord.date;
     }
     await rabbit.save();
   }

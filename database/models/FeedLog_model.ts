@@ -40,7 +40,15 @@ const FeedLogSchema = new Schema<IFeedLog, IFeedLogModel>(
   {
     feedType: { type: Schema.Types.ObjectId, ref: 'FeedType', required: true },
     direction: { type: String, enum: ['restock', 'consumption'], required: true },
-    quantity: { type: Number, required: true, min: 0 },
+    quantity: {
+      type: Number,
+      required: true,
+      min: [0.01, 'Quantity must be greater than 0'],
+      validate: {
+        validator: (value: number) => Number.isFinite(value) && value > 0,
+        message: 'Quantity must be a finite number greater than 0',
+      },
+    },
     rabbitsFed: { type: Number, min: 0 },
     cage: { type: Schema.Types.ObjectId, ref: 'Cage', default: null },
     date: { type: Date, required: true, default: Date.now },
