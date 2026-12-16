@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react"
-import { AlertTriangle } from "lucide-react"
 import { AppSidebar } from "@/components/app-sidebar"
 import { SiteHeader } from "@/components/site-header"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { auth } from "@clerk/nextjs/server"
 import { dbConnect, Cage, Rabbit, RabbitStatus, CageStatus } from "@/database"
 import { CageCardsClient } from "@/components/cagecards/cage-cards-client"
+import { PageErrorState } from "@/components/shared/page-feedback"
 import type { CageCardData, CageOccupant, CageSummary } from "./types"
 
 async function getCageCardsData(userId: string): Promise<{ cages: CageCardData[]; summary: CageSummary }> {
@@ -108,8 +108,8 @@ export default async function Page() {
     if (userId) {
       ;({ cages, summary } = await getCageCardsData(userId))
     }
-  } catch (err) {
-    error = err instanceof Error ? err.message : String(err)
+  } catch {
+    error = "We could not load this page. Please try again."
   }
 
   return (
@@ -139,10 +139,7 @@ export default async function Page() {
           </header>
 
           {error ? (
-            <div className="flex items-center justify-center gap-3 rounded-xl border border-red-300 bg-red-50 p-6 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400 sm:p-10">
-              <AlertTriangle className="h-5 w-5 shrink-0" />
-              Error loading data: {error}. Check your database connection.
-            </div>
+            <PageErrorState description={error} />
           ) : (
             <CageCardsClient cages={cages} summary={summary} />
           )}

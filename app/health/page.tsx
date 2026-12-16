@@ -2,7 +2,6 @@ import type { CSSProperties } from "react"
 import { AppSidebar } from "@/components/app-sidebar"
 import { SiteHeader } from "@/components/site-header"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import { AlertTriangle } from "lucide-react"
 
 import {
   getHealthRecordsForTable,
@@ -11,6 +10,7 @@ import {
   getDiseasesForTable,
 } from "@/lib/health-data-fetcher"
 import { HealthClient } from "@/components/health/health-client"
+import { PageErrorState } from "@/components/shared/page-feedback"
 
 export default async function Page() {
   let data: Awaited<ReturnType<typeof getHealthRecordsForTable>> = []
@@ -37,8 +37,8 @@ export default async function Page() {
       getHealthAnalytics(),
       getDiseasesForTable(),
     ])
-  } catch (err) {
-    error = err instanceof Error ? err.message : String(err)
+  } catch {
+    error = "We could not load this page. Please try again."
   }
 
   return (
@@ -68,10 +68,7 @@ export default async function Page() {
           </header>
 
           {error ? (
-            <div className="flex items-center justify-center gap-3 rounded-xl border border-red-300 bg-red-50 p-6 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400 sm:p-10">
-              <AlertTriangle className="h-5 w-5 shrink-0" />
-              <span>Error loading data: {error}. Check your database connection.</span>
-            </div>
+            <PageErrorState description={error} />
           ) : (
             <HealthClient initialData={data} options={options} analytics={analytics} diseases={diseases} />
           )}

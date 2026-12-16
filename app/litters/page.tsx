@@ -2,13 +2,13 @@ import type { CSSProperties } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { AlertTriangle } from "lucide-react";
 
 import {
   getLittersForTable,
   getBreedingsAvailableForLitter,
 } from "@/lib/litters-data-fetcher";
 import { LittersClient } from "@/components/litters/litters-client";
+import { PageErrorState } from "@/components/shared/page-feedback"
 import type { BreedingOption, LitterTableData } from "./types";
 
 export default async function LittersPage() {
@@ -21,8 +21,8 @@ export default async function LittersPage() {
       getLittersForTable(),
       getBreedingsAvailableForLitter(),
     ]);
-  } catch (err) {
-    error = err instanceof Error ? err.message : String(err);
+  } catch {
+    error = "We could not load this page. Please try again.";
   }
 
   return (
@@ -52,10 +52,7 @@ export default async function LittersPage() {
           </header>
 
           {error ? (
-            <div className="flex items-center justify-center gap-3 rounded-xl border border-red-300 bg-red-50 p-6 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400 sm:p-10">
-              <AlertTriangle className="h-5 w-5 shrink-0" />
-              Error loading data: {error}. Check your database connection.
-            </div>
+            <PageErrorState description={error} />
           ) : (
             <LittersClient initialData={data} breedingOptions={breedingOptions} />
           )}

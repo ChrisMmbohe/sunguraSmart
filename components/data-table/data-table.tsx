@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/table"
 import { DataTableToolbar, type FacetedFilterConfig } from "./data-table-toolbar"
 import { DataTablePagination } from "./data-table-pagination"
+import { EmptyState } from "@/components/shared/page-feedback"
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
@@ -177,8 +178,15 @@ export function DataTable<TData, TValue>({
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
-                  {emptyMessage}
+                <TableCell colSpan={columns.length} className="p-0">
+                  {data.length === 0 ? (
+                    <EmptyState title="No records yet" description={emptyMessage} />
+                  ) : (
+                    <EmptyState
+                      title="No matching records"
+                      description="Try changing or clearing your search and filters."
+                    />
+                  )}
                 </TableCell>
               </TableRow>
             )}
