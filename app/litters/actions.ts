@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { auth } from "@clerk/nextjs/server";
-import { dbConnect, Litter, Breeding, BreedingStatus } from "@/database";
+import { dbConnect, Litter, Breeding, BreedingStatus, Schedule, ScheduleStatus } from "@/database";
 import { assertOwnedByUser } from "@/database/utils/ownership.util";
 
 type ActionResult<T = undefined> =
@@ -41,10 +41,22 @@ export async function createLitterAction(input: CreateLitterInput): Promise<Acti
   try {
     const userId = await requireUserId();
     const parsed = createLitterSchema.parse(input);
+    if (parsed.kindleDate.getTime() > Date.now()) {
+      throw new Error("Kindling date cannot be in the future.");
+    }
     await dbConnect();
 
     const breeding = await Breeding.findOne({ _id: parsed.breedingId, userId });
     assertOwnedByUser(breeding, userId, "Breeding pair");
+    if (![BreedingStatus.PAIRED, BreedingStatus.CONFIRMED_PREGNANT].includes(breeding!.status)) {
+      throw new Error("A litter can only be created for an active breeding pair.");
+    }
+    if (parsed.kindleDate.getTime() < breeding!.pairedDate.getTime()) {
+      throw new Error("Kindling date cannot precede the paired date.");
+    }
+    if (breeding!.confirmedPregnantDate && parsed.kindleDate.getTime() < breeding!.confirmedPregnantDate.getTime()) {
+      throw new Error("Kindling date cannot precede pregnancy confirmation.");
+    }
     if (breeding!.litter) {
       throw new Error("This breeding pair already has a litter recorded.");
     }
@@ -60,6 +72,15 @@ export async function createLitterAction(input: CreateLitterInput): Promise<Acti
       notes: parsed.notes,
     });
     // Litter's post-save hook syncs Breeding.status -> KINDLED automatically.
+    await Schedule.updateMany(
+      {
+        userId,
+        relatedBreeding: breeding!._id,
+        status: ScheduleStatus.PENDING,
+        relatedBreedingMilestone: { $in: ["place_nest_box", "expected_kindle"] },
+      },
+      { status: ScheduleStatus.COMPLETED, completedDate: parsed.kindleDate }
+    );
 
     revalidatePath("/litters");
     revalidatePath("/dashboard");
@@ -87,10 +108,27 @@ export async function updateLitterAction(input: UpdateLitterInput): Promise<Acti
   try {
     const userId = await requireUserId();
     const parsed = updateLitterSchema.parse(input);
+    if (parsed.kindleDate.getTime() > Date.now()) {
+      throw new Error("Kindling date cannot be in the future.");
+    }
     await dbConnect();
 
     const litter = await Litter.findOne({ _id: parsed.litterId, userId });
     assertOwnedByUser(litter, userId, "Litter");
+    const breeding = await Breeding.findOne({ _id: litter!.breeding, userId });
+    assertOwnedByUser(breeding, userId, "Breeding pair");
+    if (parsed.kindleDate.getTime() < breeding!.pairedDate.getTime()) {
+      throw new Error("Kindling date cannot precede the paired date.");
+    }
+    if (breeding!.confirmedPregnantDate && parsed.kindleDate.getTime() < breeding!.confirmedPregnantDate.getTime()) {
+      throw new Error("Kindling date cannot precede pregnancy confirmation.");
+    }
+    if (litter!.weaningDate && parsed.kindleDate.getTime() > litter!.weaningDate.getTime()) {
+      throw new Error("Kindling date cannot follow the weaning date.");
+    }
+    if (litter!.mortalityEvents.some((event) => parsed.kindleDate.getTime() > event.date.getTime())) {
+      throw new Error("Kindling date cannot follow a mortality date.");
+    }
 
     litter!.kindleDate = parsed.kindleDate;
     litter!.kitsBornAlive = parsed.kitsBornAlive;
@@ -123,10 +161,16 @@ export async function logMortalityAction(input: LogMortalityInput): Promise<Acti
   try {
     const userId = await requireUserId();
     const parsed = logMortalitySchema.parse(input);
+    if (parsed.date.getTime() > Date.now()) {
+      throw new Error("Mortality date cannot be in the future.");
+    }
     await dbConnect();
 
     const litter = await Litter.findOne({ _id: parsed.litterId, userId });
     assertOwnedByUser(litter, userId, "Litter");
+    if (parsed.date.getTime() < litter!.kindleDate.getTime()) {
+      throw new Error("Mortality date cannot precede the kindling date.");
+    }
 
     litter!.mortalityEvents.push({
       date: parsed.date,
@@ -159,14 +203,28 @@ export async function recordWeaningAction(input: RecordWeaningInput): Promise<Ac
   try {
     const userId = await requireUserId();
     const parsed = recordWeaningSchema.parse(input);
+    if (parsed.weaningDate.getTime() > Date.now()) {
+      throw new Error("Weaning date cannot be in the future.");
+    }
     await dbConnect();
 
     const litter = await Litter.findOne({ _id: parsed.litterId, userId });
     assertOwnedByUser(litter, userId, "Litter");
+    if (parsed.weaningDate.getTime() < litter!.kindleDate.getTime()) {
+      throw new Error("Weaning date cannot precede the kindling date.");
+    }
 
     litter!.weaningDate = parsed.weaningDate;
     litter!.kitsWeaned = parsed.kitsWeaned;
     await litter!.save(); // post-save hook flips Breeding.status -> WEANED
+    await Schedule.updateMany(
+      {
+        userId,
+        relatedBreeding: litter!.breeding,
+        status: ScheduleStatus.PENDING,
+      },
+      { status: ScheduleStatus.COMPLETED, completedDate: parsed.weaningDate }
+    );
 
     revalidatePath("/litters");
     revalidatePath("/dashboard");
@@ -187,6 +245,8 @@ export async function deleteLitterAction(litterId: string): Promise<ActionResult
 
     const litter = await Litter.findOne({ _id: litterId, userId });
     assertOwnedByUser(litter, userId, "Litter");
+    const breeding = await Breeding.findOne({ _id: litter!.breeding, userId });
+    assertOwnedByUser(breeding, userId, "Breeding pair");
 
     await Litter.deleteOne({ _id: litterId, userId });
 
@@ -196,7 +256,9 @@ export async function deleteLitterAction(litterId: string): Promise<ActionResult
       { _id: litter!.breeding, userId },
       {
         litter: null,
-        status: BreedingStatus.CONFIRMED_PREGNANT,
+        status: breeding!.confirmedPregnantDate
+          ? BreedingStatus.CONFIRMED_PREGNANT
+          : BreedingStatus.PAIRED,
         actualKindleDate: undefined,
       }
     );

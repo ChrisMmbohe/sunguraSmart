@@ -78,6 +78,32 @@ LitterSchema.virtual('kitsAlive').get(function (this: ILitter) {
 LitterSchema.set('toJSON', { virtuals: true });
 LitterSchema.set('toObject', { virtuals: true });
 
+LitterSchema.pre('validate', async function (next) {
+  try {
+    const breeding = await Breeding.findOne({ _id: this.breeding, userId: this.userId });
+    if (!breeding) return next(new Error('Breeding pair not found on this farm.'));
+
+    if (this.isNew && ![BreedingStatus.PAIRED, BreedingStatus.CONFIRMED_PREGNANT].includes(breeding.status)) {
+      return next(new Error('A litter can only be created for an active breeding pair.'));
+    }
+    if (!breeding.doe.equals(this.doe) || !breeding.buck.equals(this.buck)) {
+      return next(new Error('Litter doe and buck must match the breeding pair.'));
+    }
+    if (this.kindleDate.getTime() < breeding.pairedDate.getTime()) {
+      return next(new Error('Kindling date cannot precede the paired date.'));
+    }
+    if (breeding.confirmedPregnantDate && this.kindleDate.getTime() < breeding.confirmedPregnantDate.getTime()) {
+      return next(new Error('Kindling date cannot precede pregnancy confirmation.'));
+    }
+    if (this.kindleDate.getTime() > Date.now()) {
+      return next(new Error('Kindling date cannot be in the future.'));
+    }
+    next();
+  } catch (err) {
+    next(err as Error);
+  }
+});
+
 LitterSchema.pre('save', function (next) {
   const lost = this.mortalityEvents.reduce((sum, e) => sum + e.count, 0);
   if (lost > this.kitsBornAlive) {
@@ -85,6 +111,22 @@ LitterSchema.pre('save', function (next) {
   }
   if (this.kitsWeaned !== undefined && this.kitsWeaned > this.kitsBornAlive - lost) {
     return next(new Error('Kits weaned cannot exceed kits currently alive.'));
+  }
+  if (this.weaningDate) {
+    if (this.weaningDate.getTime() < this.kindleDate.getTime()) {
+      return next(new Error('Weaning date cannot precede the kindling date.'));
+    }
+    if (this.weaningDate.getTime() > Date.now()) {
+      return next(new Error('Weaning date cannot be in the future.'));
+    }
+  }
+  for (const event of this.mortalityEvents) {
+    if (event.date.getTime() < this.kindleDate.getTime()) {
+      return next(new Error('Mortality date cannot precede the kindling date.'));
+    }
+    if (event.date.getTime() > Date.now()) {
+      return next(new Error('Mortality date cannot be in the future.'));
+    }
   }
   next();
 });

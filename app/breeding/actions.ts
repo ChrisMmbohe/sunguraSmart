@@ -132,12 +132,18 @@ export async function updateBreedingStatusAction(input: UpdateBreedingInput): Pr
   try {
     const userId = await requireUserId();
     const parsed = updateBreedingSchema.parse(input);
+    if (parsed.statusDate.getTime() > Date.now()) {
+      throw new Error("Status date cannot be in the future.");
+    }
     if ([BreedingStatus.FAILED, BreedingStatus.ABORTED].includes(parsed.status) && !parsed.failureReason) {
       throw new Error("Add a reason for a failed or aborted breeding.");
     }
     await dbConnect();
     const breeding = await Breeding.findOne({ _id: parsed.breedingId, userId });
     if (!breeding) throw new Error("Breeding record not found.");
+    if (parsed.statusDate.getTime() < breeding.pairedDate.getTime()) {
+      throw new Error("Status date cannot precede the paired date.");
+    }
     if (![BreedingStatus.PAIRED, BreedingStatus.CONFIRMED_PREGNANT].includes(breeding.status)) {
       throw new Error("Only active breeding records can be updated.");
     }
