@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import { useTransition } from "react"
 import {
   AlertDialog,
@@ -70,6 +71,11 @@ export function ConfirmStatusChangeDialog({
   onConfirmed: () => void
 }) {
   const [isPending, startTransition] = useTransition()
+  const [error, setError] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (open) setError(null)
+  }, [open])
 
   if (!rabbit || !targetStatus) return null
 
@@ -77,11 +83,14 @@ export function ConfirmStatusChangeDialog({
   const displayName = rabbit.name || rabbit.tagNumber
 
   function handleConfirm() {
+    setError(null)
     startTransition(async () => {
       const result = await setRabbitStatus(rabbit!.id, targetStatus!)
       if (result.success) {
         onConfirmed()
         onOpenChange(false)
+      } else {
+        setError(result.error ?? "Could not update this rabbit.")
       }
     })
   }
@@ -105,10 +114,14 @@ export function ConfirmStatusChangeDialog({
             </div>
           </div>
         </AlertDialogHeader>
+        {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            onClick={handleConfirm}
+            onClick={(event) => {
+              event.preventDefault()
+              handleConfirm()
+            }}
             disabled={isPending}
             className={copy.destructive ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : ""}
           >

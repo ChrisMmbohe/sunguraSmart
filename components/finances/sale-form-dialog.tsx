@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useForm, useFieldArray } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
 import { Plus, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -73,7 +74,11 @@ export function SaleFormDialog({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<SaleFormValues>({
+  } = useForm<
+    z.input<typeof saleFormSchema>,
+    unknown,
+    z.output<typeof saleFormSchema>
+  >({
     resolver: zodResolver(saleFormSchema),
     defaultValues: {
       buyerName: "",

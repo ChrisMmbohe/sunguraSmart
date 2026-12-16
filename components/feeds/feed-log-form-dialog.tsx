@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -65,7 +66,11 @@ export function FeedLogFormDialog({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<FeedLogFormValues>({
+  } = useForm<
+    z.input<typeof feedLogFormSchema>,
+    unknown,
+    z.output<typeof feedLogFormSchema>
+  >({
     resolver: zodResolver(feedLogFormSchema),
     defaultValues: {
       feedType: "",

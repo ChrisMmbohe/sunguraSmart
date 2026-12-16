@@ -26,15 +26,23 @@ export function DeleteHealthRecordDialog({
   onDeleted: () => void
 }) {
   const [pending, setPending] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (open) setError(null)
+  }, [open])
 
   async function handleDelete() {
     if (!record) return
     setPending(true)
+    setError(null)
     const result = await deleteHealthRecord(record.id)
     setPending(false)
     if (result.success) {
       onOpenChange(false)
       onDeleted()
+    } else {
+      setError(result.error ?? "Could not delete this health record.")
     }
   }
 
@@ -48,6 +56,11 @@ export function DeleteHealthRecordDialog({
             was auto-created from it, that task will be cancelled rather than deleted.
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error && (
+          <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
           <AlertDialogAction

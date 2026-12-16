@@ -62,6 +62,10 @@ export function HealthClient({
 
   const [filteredRows, setFilteredRows] = React.useState<HealthRecordTableData[]>(initialData)
 
+  React.useEffect(() => {
+    setFilteredRows(initialData)
+  }, [initialData])
+
   function refresh() {
     router.refresh()
   }

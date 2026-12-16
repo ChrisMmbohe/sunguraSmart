@@ -65,6 +65,10 @@ export function FinancesClient({
 
   const [filteredRows, setFilteredRows] = React.useState<FinanceTransactionData[]>(initialData)
 
+  React.useEffect(() => {
+    setFilteredRows(initialData)
+  }, [initialData])
+
   function refresh() {
     router.refresh()
   }

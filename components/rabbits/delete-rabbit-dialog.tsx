@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import { useTransition } from "react"
 import {
   AlertDialog,
@@ -27,17 +28,23 @@ export function DeleteRabbitDialog({
   onDeleted: () => void
 }) {
   const [isPending, startTransition] = useTransition()
+  const [error, setError] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (open) setError(null)
+  }, [open])
 
   function handleConfirm() {
     if (!rabbit) return
+    setError(null)
     startTransition(async () => {
       const result = await deleteRabbit(rabbit.id)
       if (result.success) {
         onDeleted()
         onOpenChange(false)
+      } else {
+        setError(result.error ?? "Could not delete this rabbit.")
       }
-      // Deletion failures are rare (record already gone) — a silent
-      // no-op plus the list simply not changing is enough signal here.
     })
   }
 
@@ -64,10 +71,18 @@ export function DeleteRabbitDialog({
             </div>
           </div>
         </AlertDialogHeader>
+        {error && (
+          <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            onClick={handleConfirm}
+            onClick={(event) => {
+              event.preventDefault()
+              handleConfirm()
+            }}
             disabled={isPending}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >

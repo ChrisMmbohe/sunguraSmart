@@ -63,6 +63,10 @@ export function ScheduleClient({
 
   const [filteredRows, setFilteredRows] = React.useState<ScheduleTableData[]>(initialData)
 
+  React.useEffect(() => {
+    setFilteredRows(initialData)
+  }, [initialData])
+
   function refresh() {
     router.refresh()
   }

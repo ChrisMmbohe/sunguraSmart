@@ -40,6 +40,9 @@ export function LittersClient({
   // filters, so the summary tiles above the table describe "what you're
   // looking at" — same contract as RabbitsClient.
   const [filteredRows, setFilteredRows] = React.useState<LitterTableData[]>(initialData);
+  React.useEffect(() => {
+    setFilteredRows(initialData);
+  }, [initialData]);
 
   function refresh() {
     router.refresh();

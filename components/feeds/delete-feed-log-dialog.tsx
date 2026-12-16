@@ -26,15 +26,23 @@ export function DeleteFeedLogDialog({
   onDeleted: () => void
 }) {
   const [pending, setPending] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (open) setError(null)
+  }, [open])
 
   async function handleDelete() {
     if (!log) return
     setPending(true)
+    setError(null)
     const result = await deleteFeedLog(log.id)
     setPending(false)
     if (result.success) {
       onOpenChange(false)
       onDeleted()
+    } else {
+      setError(result.error ?? "Could not delete this feed entry.")
     }
   }
 
@@ -48,6 +56,11 @@ export function DeleteFeedLogDialog({
             its effect on stock on hand. This can&apos;t be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error && (
+          <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
           <AlertDialogAction

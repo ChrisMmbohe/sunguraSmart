@@ -24,7 +24,7 @@ import type { LitterTableData } from "@/app/litters/types";
 
 const schema = z.object({
   date: z.string().min(1, "Date is required."),
-  count: z.coerce.number().int().min(1, "Must log at least 1 kit."),
+  count: z.number().int().min(1, "Must log at least 1 kit."),
   cause: z.string().optional(),
 });
 
@@ -70,7 +70,7 @@ export function MortalityDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
-          <DialogTitle>Log mortality — {litter.doeName}'s litter</DialogTitle>
+          <DialogTitle>Log mortality — {litter.doeName}&apos;s litter</DialogTitle>
           <DialogDescription>
             {litter.kitsAlive} kit{litter.kitsAlive === 1 ? "" : "s"} currently alive in this litter.
           </DialogDescription>
@@ -98,7 +98,16 @@ export function MortalityDialog({
                 <FormItem>
                   <FormLabel>Number lost</FormLabel>
                   <FormControl>
-                    <Input type="number" min={1} max={litter.kitsAlive} {...field} />
+                    <Input
+                      type="number"
+                      min={1}
+                      max={litter.kitsAlive}
+                      name={field.name}
+                      ref={field.ref}
+                      value={typeof field.value === "number" ? field.value : ""}
+                      onBlur={field.onBlur}
+                      onChange={(event) => field.onChange(event.target.valueAsNumber)}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

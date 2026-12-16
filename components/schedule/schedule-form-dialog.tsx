@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -63,7 +64,11 @@ export function ScheduleFormDialog({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<ScheduleFormValues>({
+  } = useForm<
+    z.input<typeof scheduleFormSchema>,
+    unknown,
+    z.output<typeof scheduleFormSchema>
+  >({
     resolver: zodResolver(scheduleFormSchema),
     defaultValues: {
       title: "",

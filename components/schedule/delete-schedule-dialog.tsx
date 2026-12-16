@@ -26,15 +26,23 @@ export function DeleteScheduleDialog({
   onDeleted: () => void
 }) {
   const [pending, setPending] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (open) setError(null)
+  }, [open])
 
   async function handleDelete() {
     if (!schedule) return
     setPending(true)
+    setError(null)
     const result = await deleteSchedule(schedule.id)
     setPending(false)
     if (result.success) {
       onOpenChange(false)
       onDeleted()
+    } else {
+      setError(result.error ?? "Could not delete this schedule item.")
     }
   }
 
@@ -42,12 +50,17 @@ export function DeleteScheduleDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete "{schedule?.title}"?</AlertDialogTitle>
+          <AlertDialogTitle>Delete &quot;{schedule?.title}&quot;?</AlertDialogTitle>
           <AlertDialogDescription>
-            This permanently removes the task. If it's a recurring task, future occurrences already
+            This permanently removes the task. If it&apos;s a recurring task, future occurrences already
             created will not be affected, but no new ones will be generated from this one.
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error && (
+          <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
           <AlertDialogAction

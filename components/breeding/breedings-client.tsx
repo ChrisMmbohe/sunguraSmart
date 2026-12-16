@@ -33,6 +33,9 @@ export function BreedingsClient({
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<BreedingTableData | null>(null);
   const [filteredRows, setFilteredRows] = React.useState<BreedingTableData[]>(initialData);
+  React.useEffect(() => {
+    setFilteredRows(initialData);
+  }, [initialData]);
   const facets: FacetedFilterConfig[] = React.useMemo(
     () => [
       {

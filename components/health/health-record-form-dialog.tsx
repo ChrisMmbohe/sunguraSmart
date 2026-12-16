@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
 import { BookOpen } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -71,7 +72,11 @@ export function HealthRecordFormDialog({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<HealthRecordFormValues>({
+  } = useForm<
+    z.input<typeof healthRecordFormSchema>,
+    unknown,
+    z.output<typeof healthRecordFormSchema>
+  >({
     resolver: zodResolver(healthRecordFormSchema),
     defaultValues: {
       rabbit: "",

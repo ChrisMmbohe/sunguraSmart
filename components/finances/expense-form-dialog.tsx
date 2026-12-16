@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -67,7 +68,11 @@ export function ExpenseFormDialog({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<ExpenseFormValues>({
+  } = useForm<
+    z.input<typeof expenseFormSchema>,
+    unknown,
+    z.output<typeof expenseFormSchema>
+  >({
     resolver: zodResolver(expenseFormSchema),
     defaultValues: {
       category: ExpenseCategory.UPKEEP,

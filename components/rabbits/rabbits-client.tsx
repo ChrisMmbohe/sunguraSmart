@@ -54,6 +54,10 @@ export function RabbitsClient({
   // you're looking at" rather than the whole unfiltered herd.
   const [filteredRows, setFilteredRows] = React.useState<RabbitTableData[]>(initialData)
 
+  React.useEffect(() => {
+    setFilteredRows(initialData)
+  }, [initialData])
+
   function refresh() {
     router.refresh()
   }

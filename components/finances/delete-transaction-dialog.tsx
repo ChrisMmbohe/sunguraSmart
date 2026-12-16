@@ -27,17 +27,25 @@ export function DeleteTransactionDialog({
   onDeleted: () => void
 }) {
   const [pending, setPending] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
   const { format } = useCurrency()
+
+  React.useEffect(() => {
+    if (open) setError(null)
+  }, [open])
 
   async function handleDelete() {
     if (!transaction) return
     setPending(true)
+    setError(null)
     const result =
       transaction.kind === "sale" ? await deleteSale(transaction.id) : await deleteExpense(transaction.id)
     setPending(false)
     if (result.success) {
       onOpenChange(false)
       onDeleted()
+    } else {
+      setError(result.error ?? "Could not delete this transaction.")
     }
   }
 
@@ -50,9 +58,14 @@ export function DeleteTransactionDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>
             This permanently removes the {transaction?.kind} of {transaction ? format(transaction.amount) : ""} for{" "}
-            {transaction?.counterparty}. This can't be undone.
+            {transaction?.counterparty}. This can&apos;t be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error && (
+          <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
           <AlertDialogAction

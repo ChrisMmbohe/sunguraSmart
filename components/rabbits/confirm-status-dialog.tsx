@@ -77,7 +77,10 @@ export function ConfirmStatusDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            onClick={handleConfirm}
+            onClick={(event) => {
+              event.preventDefault()
+              handleConfirm()
+            }}
             disabled={isPending}
             className={copy?.destructive ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : ""}
           >

@@ -24,7 +24,7 @@ import type { LitterTableData } from "@/app/litters/types";
 
 const schema = z.object({
   weaningDate: z.string().min(1, "Date is required."),
-  kitsWeaned: z.coerce.number().int().min(0),
+  kitsWeaned: z.number().int().min(0),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -74,7 +74,7 @@ export function WeaningDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
-          <DialogTitle>Record weaning — {litter.doeName}'s litter</DialogTitle>
+          <DialogTitle>Record weaning — {litter.doeName}&apos;s litter</DialogTitle>
           <DialogDescription>
             Defaults to all {litter.kitsAlive} kit{litter.kitsAlive === 1 ? "" : "s"} currently alive. Adjust if not
             all were weaned successfully.
@@ -103,7 +103,16 @@ export function WeaningDialog({
                 <FormItem>
                   <FormLabel>Kits weaned</FormLabel>
                   <FormControl>
-                    <Input type="number" min={0} max={litter.kitsAlive} {...field} />
+                    <Input
+                      type="number"
+                      min={0}
+                      max={litter.kitsAlive}
+                      name={field.name}
+                      ref={field.ref}
+                      value={typeof field.value === "number" ? field.value : ""}
+                      onBlur={field.onBlur}
+                      onChange={(event) => field.onChange(event.target.valueAsNumber)}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
