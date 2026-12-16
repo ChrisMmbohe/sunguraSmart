@@ -437,6 +437,7 @@ async function seedFarm(cfg: FarmConfig) {
   const does: IRabbit[] = [];
   for (let i = 0; i < cfg.foundationDoes; i++) {
     const breed = pick(rng, breeds);
+    const dateOfBirth = daysAgo(randInt(rng, 320, 620));
     const isQuarantined = i === 0 && cfg.foundationDoes > 3; // one demo case per larger farm
     const cage = isQuarantined
       ? cagesByType[CageType.QUARANTINE]?.[0]?._id ?? null
@@ -448,11 +449,11 @@ async function seedFarm(cfg: FarmConfig) {
       name: undefined,
       breed: breed._id,
       gender: Gender.FEMALE,
-      dateOfBirth: daysAgo(randInt(rng, 320, 620)),
+      dateOfBirth,
       status: RabbitStatus.ACTIVE,
       healthStatus: isQuarantined ? HealthStatus.QUARANTINED : HealthStatus.HEALTHY,
       acquisitionType: AcquisitionType.BORN_ON_FARM,
-      acquisitionDate: daysAgo(randInt(rng, 320, 620)),
+      acquisitionDate: dateOfBirth,
       purpose: RabbitPurpose.BREEDING_STOCK,
       cage,
       color: pick(rng, ['White', 'Grey', 'Brown', 'Black', 'Broken']),
@@ -464,6 +465,7 @@ async function seedFarm(cfg: FarmConfig) {
   const bucks: IRabbit[] = [];
   for (let i = 0; i < cfg.foundationBucks; i++) {
     const breed = pick(rng, breeds);
+    const dateOfBirth = daysAgo(randInt(rng, 340, 700));
     const isRetired = i === cfg.foundationBucks - 1 && cfg.foundationBucks > 2;
     const cage = takeCage(cagesByType[CageType.BUCK] ?? [], buckCageRef);
 
@@ -472,11 +474,11 @@ async function seedFarm(cfg: FarmConfig) {
       tagNumber: nextTag(),
       breed: breed._id,
       gender: Gender.MALE,
-      dateOfBirth: daysAgo(randInt(rng, 340, 700)),
+      dateOfBirth,
       status: isRetired ? RabbitStatus.RETIRED : RabbitStatus.ACTIVE,
       healthStatus: HealthStatus.HEALTHY,
       acquisitionType: AcquisitionType.BORN_ON_FARM,
-      acquisitionDate: daysAgo(randInt(rng, 340, 700)),
+      acquisitionDate: dateOfBirth,
       purpose: RabbitPurpose.BREEDING_STOCK,
       cage: isRetired ? null : cage,
       color: pick(rng, ['White', 'Grey', 'Brown', 'Black', 'Broken']),
@@ -581,8 +583,10 @@ async function seedFarm(cfg: FarmConfig) {
     for (let i = 0; i < Math.min(2, breedingEligibleDoes.length); i++) {
       const doe = breedingEligibleDoes[i];
       const buck = pick(rng, activeBucks);
+      const isWeaned = i === 0;
       const gestation = breeds.find((b) => b._id.equals(doe.breed))?.gestationDays ?? 31;
-      const pairedDate = daysAgo(gestation + randInt(rng, 20, 55));
+      const litterAgeDays = isWeaned ? randInt(rng, 42, 100) : randInt(rng, 20, 55);
+      const pairedDate = daysAgo(gestation + litterAgeDays);
       const breeding = await pairFor(doe, buck, pairedDate);
 
       breeding.status = BreedingStatus.CONFIRMED_PREGNANT;
@@ -592,7 +596,6 @@ async function seedFarm(cfg: FarmConfig) {
       const kindleDate = breeding.expectedDueDate;
       const bornAlive = randInt(rng, 5, 9);
       const bornDead = chance(rng, 0.3) ? 1 : 0;
-      const isWeaned = i === 0; // first one fully weaned, second still nursing
       const mortalityEvents = chance(rng, 0.4)
         ? [{ date: addDays(kindleDate, 4), count: 1, cause: 'crushed by doe' }]
         : [];
@@ -649,13 +652,16 @@ async function seedFarm(cfg: FarmConfig) {
             recordedAt: addDays(kindleDate, 42),
             notes: 'Weaning weight',
           });
-          await WeightLog.create({
-            userId: cfg.clerkId,
-            rabbit: kit._id,
-            weightKg: round2(weaningWeight + 0.25 + rng() * 0.35),
-            recordedAt: addDays(kindleDate, 70),
-            notes: 'Post-weaning growth check',
-          });
+          const postWeaningDate = addDays(kindleDate, 70);
+          if (postWeaningDate <= new Date()) {
+            await WeightLog.create({
+              userId: cfg.clerkId,
+              rabbit: kit._id,
+              weightKg: round2(weaningWeight + 0.25 + rng() * 0.35),
+              recordedAt: postWeaningDate,
+              notes: 'Post-weaning growth check',
+            });
+          }
         }
       }
     }
@@ -914,6 +920,11 @@ async function seedFarm(cfg: FarmConfig) {
   let saleCount = 0;
   for (let i = 0; i < Math.min(2, sellableRabbits.length); i++) {
     const rabbit = sellableRabbits[i];
+    const birthDate = rabbit.dateOfBirth;
+    if (!birthDate) {
+      throw new Error(`Cannot seed a sale for rabbit ${rabbit.tagNumber} without a date of birth.`);
+    }
+    const ageInDays = Math.floor((Date.now() - birthDate.getTime()) / 86_400_000);
     await Sale.create({
       userId: cfg.clerkId,
       buyerName: pick(rng, ['James Otieno', 'Grace Wanjiru', 'Peter Kiplagat', 'Mary Achieng']),
@@ -929,7 +940,7 @@ async function seedFarm(cfg: FarmConfig) {
       ],
       totalAmount: 0, // recomputed by pre-validate hook
       paymentMethod: chance(rng, 0.7) ? PaymentMethod.MPESA : PaymentMethod.CASH,
-      date: daysAgo(randInt(rng, 3, 60)),
+      date: addDays(birthDate, randInt(rng, 3, Math.max(3, ageInDays))),
     });
     saleCount++;
   }
