@@ -321,8 +321,18 @@ No later phase should be considered complete until the following gates are satis
 - **Primary agent:** SunguraSmart Admin Architect & Developer
 - **Severity:** High
 - **Dependencies:** SS-3.1 through SS-3.4
-- **Work:** Define server-side schemas and referential checks for create/update/delete operations, including confirmation and soft-delete decisions where appropriate.
+- **Work:** Complete the [CRUD and Referential Integrity Inventory](./CRUD-REFERENTIAL-INTEGRITY-INVENTORY.md) before implementing deletion or validation changes. Define server-side schemas and referential checks for create/update/delete operations using entity-specific policies rather than a blanket soft-delete or cascade-delete strategy.
+- **Mandatory first stage:** inventory every tenant-owned model, direct CRUD action, ObjectId relationship, denormalized relationship, derived field, delete hook, and existing referential guard. Record whether each relationship is required, optional, historical, denormalized, or reversible. Do not begin deletion-policy implementation until this inventory is reviewed against the existing code.
+- **Implementation stages:**
+  1. Inventory and baseline tests.
+  2. Shared validation and tenant/reference assertion utilities.
+  3. Entity-specific deletion guards and dependent-state reconciliation.
+  4. Confirmation, authorization, audit, and UI feedback.
+  5. Regression tests for parent and dependent records.
+- **Policy constraint:** choose hard delete, explicit block, reversible reconciliation, or soft delete independently per entity. Rabbit, breeding, litter, health, finance, cage, feed, schedule, and breed history must not be treated as interchangeable.
 - **Acceptance criteria:**
+  - A complete CRUD and referential-integrity inventory exists and identifies each inbound and outbound relationship.
+  - No deletion implementation is based only on a generic cascade or soft-delete helper.
   - Missing, malformed, duplicate, and out-of-range inputs are rejected.
   - Deleting a parent entity cannot orphan or corrupt dependent operational records.
   - Destructive actions require confirmation and current authorization.
@@ -584,7 +594,7 @@ SS-2.2 -> SS-3.* -> SS-4.3
 SS-3.1 -> SS-3.2
 SS-3.1 -> SS-3.3
 SS-3.1 -> SS-3.4
-SS-3.* -> SS-3.5 -> SS-6.2
+SS-3.4 -> SS-3.5 inventory -> SS-3.5 stages -> SS-6.2
 
 SS-4.1 + SS-4.2 -> SS-4.3 -> SS-7.*
 SS-5.1 -> SS-5.2 or SS-5.3
