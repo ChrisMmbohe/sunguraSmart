@@ -276,6 +276,9 @@ export async function logWeight(rabbitId: string, values: WeightLogFormValues): 
     if (!rabbit) {
       return { success: false, error: "Rabbit not found on your farm." }
     }
+    if (rabbit.status !== RabbitStatus.ACTIVE) {
+      return { success: false, error: "Weight logs can only be added to active rabbits." }
+    }
 
     await WeightLog.create({
       userId,
@@ -300,6 +303,9 @@ export async function logWeight(rabbitId: string, values: WeightLogFormValues): 
  */
 export async function setRabbitStatus(id: string, status: RabbitStatus): Promise<ActionResult> {
   try {
+    if (!Object.values(RabbitStatus).includes(status)) {
+      return { success: false, error: "Invalid rabbit status." }
+    }
     const userId = await getAuthUserId()
     await dbConnect()
 

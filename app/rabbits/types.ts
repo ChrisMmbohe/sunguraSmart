@@ -99,6 +99,24 @@ export const rabbitFormSchema = z.object({
     .or(z.literal("")),
   notes: z.string().trim().max(1000).optional().or(z.literal("")),
 }).superRefine((values, ctx) => {
+  const acquisitionDate = new Date(values.acquisitionDate)
+  if (Number.isNaN(acquisitionDate.getTime())) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["acquisitionDate"], message: "Enter a valid acquisition date" })
+  } else if (acquisitionDate.getTime() > Date.now()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["acquisitionDate"], message: "Acquisition date cannot be in the future" })
+  }
+
+  if (values.dateOfBirth) {
+    const dateOfBirth = new Date(values.dateOfBirth)
+    if (Number.isNaN(dateOfBirth.getTime())) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["dateOfBirth"], message: "Enter a valid date of birth" })
+    } else if (dateOfBirth.getTime() > Date.now()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["dateOfBirth"], message: "Date of birth cannot be in the future" })
+    } else if (!Number.isNaN(acquisitionDate.getTime()) && dateOfBirth > acquisitionDate) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["dateOfBirth"], message: "Date of birth cannot be after the acquisition date" })
+    }
+  }
+
   if (values.acquisitionType === AcquisitionType.PURCHASED && values.acquisitionCost === undefined) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["acquisitionCost"], message: "Purchase cost is required" })
   }
@@ -123,6 +141,13 @@ export const weightLogFormSchema = z.object({
   weightKg: z.coerce.number().min(0.01, "Enter a weight greater than 0"),
   recordedAt: z.string().min(1, "Date is required"),
   notes: z.string().trim().max(300).optional().or(z.literal("")),
+}).superRefine((values, ctx) => {
+  const recordedAt = new Date(values.recordedAt)
+  if (Number.isNaN(recordedAt.getTime())) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["recordedAt"], message: "Enter a valid recorded date" })
+  } else if (recordedAt.getTime() > Date.now()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["recordedAt"], message: "Weight date cannot be in the future" })
+  }
 })
 
 export type WeightLogFormValues = z.infer<typeof weightLogFormSchema>
