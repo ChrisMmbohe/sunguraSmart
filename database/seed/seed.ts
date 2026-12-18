@@ -1,8 +1,8 @@
 /**
  * database/seed/seed.ts
  *
- * Seeds two tenant farms end-to-end: Sunrise Rabbitry (Kiambu) and
- * Janjez Rabbit Farm (Chavakali, Vihiga). Exercises every model and the
+ * Seeds six tenant farms end-to-end across Kenya, with operating histories
+ * ranging from 6 to 36 months. Exercises every model and the
  * business-rule hooks that live on them (breeding maturity/gender
  * checks, litter -> breeding back-propagation, weight/health/feed sync,
  * sale-triggered retirement) so the seeded data is exactly what the
@@ -116,6 +116,13 @@ interface FarmConfig {
   foundationDoes: number;
   foundationBucks: number;
   purchasedAdults: number;
+  operatingMonths: number;
+  scenario: string;
+  productionMultiplier: number;
+  inputCostMultiplier: number;
+  conceptionRate: number;
+  kitLossRate: number;
+  paidLabour: boolean;
   cagePlan: Partial<Record<CageType, number>>;
   role: 'farmer';
 }
@@ -125,7 +132,7 @@ const FARM_CONFIGS: FarmConfig[] = [
     clerkId: 'user_3GMtArPHVxhTVrRZyDqvqHuqCYB',
     email: 'amina@sunriserabbitry.com',
     farmName: 'Sunrise Rabbitry',
-    location: 'Nairobi',
+    location: 'Thika, Kiambu',
     phone: '+254712345001',
     currency: 'KES',
     tagPrefix: 'SR',
@@ -133,6 +140,13 @@ const FARM_CONFIGS: FarmConfig[] = [
     foundationDoes: 6,
     foundationBucks: 3,
     purchasedAdults: 2,
+    operatingMonths: 12,
+    scenario: 'Established family-run farm with reliable local hotel and butcher customers',
+    productionMultiplier: 1.8,
+    inputCostMultiplier: 1.05,
+    conceptionRate: 0.84,
+    kitLossRate: 0.15,
+    paidLabour: false,
     role: 'farmer',
     cagePlan: {
       [CageType.BREEDING]: 8,
@@ -154,6 +168,125 @@ const FARM_CONFIGS: FarmConfig[] = [
     foundationDoes: 4,
     foundationBucks: 2,
     purchasedAdults: 1,
+    operatingMonths: 18,
+    scenario: 'Struggling smallholder managing feed-price pressure and inconsistent market access',
+    productionMultiplier: 0.55,
+    inputCostMultiplier: 1.2,
+    conceptionRate: 0.55,
+    kitLossRate: 0.35,
+    paidLabour: false,
+    role: 'farmer',
+    cagePlan: {
+      [CageType.BREEDING]: 5,
+      [CageType.MATERNITY]: 2,
+      [CageType.GROW_OUT]: 3,
+      [CageType.QUARANTINE]: 1,
+      [CageType.BUCK]: 3,
+    },
+  },
+  {
+    clerkId: 'user_seed_bahati_nakuru',
+    email: 'mary.wanjiku@bahatirabbitry.co.ke',
+    farmName: 'Bahati Rabbitry',
+    location: 'Bahati, Nakuru',
+    phone: '+254712345003',
+    currency: 'KES',
+    tagPrefix: 'BHR',
+    breedNames: ['New Zealand White', 'Californian', 'Chinchilla'],
+    foundationDoes: 12,
+    foundationBucks: 5,
+    purchasedAdults: 3,
+    operatingMonths: 36,
+    scenario: 'Growing commercial unit with repeat institutional and meat-shop orders',
+    productionMultiplier: 2.4,
+    inputCostMultiplier: 0.95,
+    conceptionRate: 0.88,
+    kitLossRate: 0.12,
+    paidLabour: true,
+    role: 'farmer',
+    cagePlan: {
+      [CageType.BREEDING]: 15,
+      [CageType.MATERNITY]: 6,
+      [CageType.GROW_OUT]: 10,
+      [CageType.QUARANTINE]: 2,
+      [CageType.BUCK]: 8,
+    },
+  },
+  {
+    clerkId: 'user_seed_tena_nyeri',
+    email: 'john.kariuki@tenarabbitfarm.co.ke',
+    farmName: 'Tena Rabbit Farm',
+    location: 'Othaya, Nyeri',
+    phone: '+254712345004',
+    currency: 'KES',
+    tagPrefix: 'TRF',
+    breedNames: ['New Zealand White', 'Californian', 'Local Mixed'],
+    foundationDoes: 7,
+    foundationBucks: 3,
+    purchasedAdults: 2,
+    operatingMonths: 24,
+    scenario: 'Recovering after a disease-control period and rebuilding breeding stock',
+    productionMultiplier: 1.15,
+    inputCostMultiplier: 1.1,
+    conceptionRate: 0.68,
+    kitLossRate: 0.25,
+    paidLabour: false,
+    role: 'farmer',
+    cagePlan: {
+      [CageType.BREEDING]: 9,
+      [CageType.MATERNITY]: 4,
+      [CageType.GROW_OUT]: 6,
+      [CageType.QUARANTINE]: 2,
+      [CageType.BUCK]: 5,
+    },
+  },
+  {
+    clerkId: 'user_seed_mulembe_kakamega',
+    email: 'esther.naliaka@mulemberabbits.co.ke',
+    farmName: 'Mulembe Rabbit Project',
+    location: 'Mumias, Kakamega',
+    phone: '+254712345005',
+    currency: 'KES',
+    tagPrefix: 'MRP',
+    breedNames: ['New Zealand White', 'Californian', 'Local Mixed'],
+    foundationDoes: 5,
+    foundationBucks: 2,
+    purchasedAdults: 1,
+    operatingMonths: 9,
+    scenario: 'New cooperative-backed enterprise improving records and customer reach',
+    productionMultiplier: 1.25,
+    inputCostMultiplier: 1.08,
+    conceptionRate: 0.78,
+    kitLossRate: 0.2,
+    paidLabour: false,
+    role: 'farmer',
+    cagePlan: {
+      [CageType.BREEDING]: 7,
+      [CageType.MATERNITY]: 3,
+      [CageType.GROW_OUT]: 4,
+      [CageType.QUARANTINE]: 1,
+      [CageType.BUCK]: 3,
+    },
+  },
+  {
+    clerkId: 'user_seed_umoja_makueni',
+    email: 'peter.mutua@umojarabbits.co.ke',
+    farmName: 'Umoja Rabbit Unit',
+    location: 'Wote, Makueni',
+    phone: '+254712345006',
+    currency: 'KES',
+    tagPrefix: 'URU',
+    breedNames: ['New Zealand White', 'Local Mixed'],
+    foundationDoes: 3,
+    foundationBucks: 2,
+    purchasedAdults: 1,
+    operatingMonths: 6,
+    scenario: 'Early-stage dryland unit adapting water and forage plans to a dry season',
+    productionMultiplier: 0.7,
+    inputCostMultiplier: 1.25,
+    conceptionRate: 0.6,
+    kitLossRate: 0.35,
+    paidLabour: false,
     role: 'farmer',
     cagePlan: {
       [CageType.BREEDING]: 5,
@@ -284,7 +417,7 @@ const FEED_CATALOG = [
     reorderThreshold: 3,
     costPerUnit: 450,
     consumptionRatePerRabbit: 1,
-    consumptionPeriodDays: 14,
+    consumptionPeriodDays: 90,
   },
   {
     name: 'Dairy Meal Supplement',
@@ -329,6 +462,7 @@ async function seedRoleAccounts() {
 
 async function seedFarm(cfg: FarmConfig) {
   const rng = mulberry32(hashSeed(cfg.clerkId));
+  const periodDays = cfg.operatingMonths * 30;
   const summary: Record<string, number> = {};
   let tagSeq = 1;
   const nextTag = () => `${cfg.tagPrefix}-${String(tagSeq++).padStart(3, '0')}`;
@@ -364,6 +498,9 @@ async function seedFarm(cfg: FarmConfig) {
     onboardingCompleted: true,
     accountStatus: 'active',
     role: cfg.role,
+    adminNotes: `Development seed scenario (${cfg.operatingMonths} months): ${cfg.scenario}.`,
+    createdAt: daysAgo(periodDays),
+    updatedAt: new Date(),
   });
   summary.users = 1;
   console.log(`   Tenant user ready: ${user.email} (${user.farmName}, ${user.currency})`);
@@ -422,7 +559,14 @@ async function seedFarm(cfg: FarmConfig) {
   // --- Feed types ---
   const feedTypes: IFeedType[] = [];
   for (const f of FEED_CATALOG) {
-    feedTypes.push(await FeedType.create({ userId: cfg.clerkId, stockOnHand: 0, ...f }));
+    feedTypes.push(
+      await FeedType.create({
+        userId: cfg.clerkId,
+        stockOnHand: 0,
+        ...f,
+        costPerUnit: round2(f.costPerUnit * cfg.inputCostMultiplier),
+      })
+    );
   }
   summary.feedTypes = feedTypes.length;
 
@@ -433,15 +577,23 @@ async function seedFarm(cfg: FarmConfig) {
     idxRef.i < pool.length ? pool[idxRef.i++]._id : null; // no wraparound: capacity-1 cages must not double up
   const breedingCageRef = { i: 0 };
   const buckCageRef = { i: 0 };
+  const growOutCageRef = { i: 0 };
+  const takeGrowOutCage = () => {
+    const pool = cagesByType[CageType.GROW_OUT] ?? [];
+    const slot = growOutCageRef.i++;
+    return slot < pool.length * 6 ? pool[Math.floor(slot / 6)]._id : null;
+  };
 
   const does: IRabbit[] = [];
   for (let i = 0; i < cfg.foundationDoes; i++) {
     const breed = pick(rng, breeds);
-    const dateOfBirth = daysAgo(randInt(rng, 320, 620));
+    const dateOfBirth = daysAgo(periodDays + randInt(rng, 180, 360));
+    const acquisitionDate = daysAgo(periodDays - randInt(rng, 0, 14));
     const isQuarantined = i === 0 && cfg.foundationDoes > 3; // one demo case per larger farm
     const cage = isQuarantined
       ? cagesByType[CageType.QUARANTINE]?.[0]?._id ?? null
       : takeCage(cagesByType[CageType.BREEDING] ?? [], breedingCageRef);
+    const acquisitionCost = randInt(rng, 1800, 3500);
 
     const doe = await Rabbit.create({
       userId: cfg.clerkId,
@@ -452,22 +604,38 @@ async function seedFarm(cfg: FarmConfig) {
       dateOfBirth,
       status: RabbitStatus.ACTIVE,
       healthStatus: isQuarantined ? HealthStatus.QUARANTINED : HealthStatus.HEALTHY,
-      acquisitionType: AcquisitionType.BORN_ON_FARM,
-      acquisitionDate: dateOfBirth,
+      acquisitionType: AcquisitionType.PURCHASED,
+      acquisitionDate,
+      sourceFarm: pick(rng, ['Limuru Rabbit Group', 'Nakuru Breeders Association', 'Kakamega Small Livestock Co-op']),
+      acquisitionCost,
       purpose: RabbitPurpose.BREEDING_STOCK,
       cage,
       color: pick(rng, ['White', 'Grey', 'Brown', 'Black', 'Broken']),
       imageUrl: pick(rng, SEED_RABBIT_IMAGES),
     });
     does.push(doe);
+    await Expense.create({
+      userId: cfg.clerkId,
+      category: ExpenseCategory.BREEDING_STOCK,
+      description: `Farm-start breeding doe ${doe.tagNumber} from ${doe.sourceFarm}`,
+      amount: acquisitionCost,
+      paymentMethod: chance(rng, 0.75) ? PaymentMethod.MPESA : PaymentMethod.CASH,
+      date: acquisitionDate,
+      relatedRabbit: doe._id,
+      rabbitAcquisition: true,
+      vendor: doe.sourceFarm,
+      notes: 'Breeding stock intake cost recorded with the source farm and ear-tag number.',
+    });
   }
 
   const bucks: IRabbit[] = [];
   for (let i = 0; i < cfg.foundationBucks; i++) {
     const breed = pick(rng, breeds);
-    const dateOfBirth = daysAgo(randInt(rng, 340, 700));
+    const dateOfBirth = daysAgo(periodDays + randInt(rng, 180, 360));
+    const acquisitionDate = daysAgo(periodDays - randInt(rng, 0, 14));
     const isRetired = i === cfg.foundationBucks - 1 && cfg.foundationBucks > 2;
     const cage = takeCage(cagesByType[CageType.BUCK] ?? [], buckCageRef);
+    const acquisitionCost = randInt(rng, 2000, 3800);
 
     const buck = await Rabbit.create({
       userId: cfg.clerkId,
@@ -477,14 +645,28 @@ async function seedFarm(cfg: FarmConfig) {
       dateOfBirth,
       status: isRetired ? RabbitStatus.RETIRED : RabbitStatus.ACTIVE,
       healthStatus: HealthStatus.HEALTHY,
-      acquisitionType: AcquisitionType.BORN_ON_FARM,
-      acquisitionDate: dateOfBirth,
+      acquisitionType: AcquisitionType.PURCHASED,
+      acquisitionDate,
+      sourceFarm: pick(rng, ['Limuru Rabbit Group', 'Nakuru Breeders Association', 'Kakamega Small Livestock Co-op']),
+      acquisitionCost,
       purpose: RabbitPurpose.BREEDING_STOCK,
       cage: isRetired ? null : cage,
       color: pick(rng, ['White', 'Grey', 'Brown', 'Black', 'Broken']),
       imageUrl: pick(rng, SEED_RABBIT_IMAGES),
     });
     bucks.push(buck);
+    await Expense.create({
+      userId: cfg.clerkId,
+      category: ExpenseCategory.BREEDING_STOCK,
+      description: `Farm-start breeding buck ${buck.tagNumber} from ${buck.sourceFarm}`,
+      amount: acquisitionCost,
+      paymentMethod: chance(rng, 0.75) ? PaymentMethod.MPESA : PaymentMethod.CASH,
+      date: acquisitionDate,
+      relatedRabbit: buck._id,
+      rabbitAcquisition: true,
+      vendor: buck.sourceFarm,
+      notes: 'Breeding stock intake cost recorded with the source farm and ear-tag number.',
+    });
   }
 
   // --- Purchased adult stock (fresh genetics) ---
@@ -524,6 +706,9 @@ async function seedFarm(cfg: FarmConfig) {
       paymentMethod: PaymentMethod.MPESA,
       date: rabbit.acquisitionDate,
       relatedRabbit: rabbit._id,
+      rabbitAcquisition: true,
+      vendor: rabbit.sourceFarm,
+      notes: 'Purchased breeding stock recorded from the supplier receipt.',
     });
   }
 
@@ -532,31 +717,33 @@ async function seedFarm(cfg: FarmConfig) {
   summary.rabbits_foundation = does.length + bucks.length;
 
   // -------------------------------------------------------------------
-  // Weight logs (with intentionally stale entries for a subset)
+  // Weight logs (regular weigh-ins since the rabbit joined the farm)
   // -------------------------------------------------------------------
   const allFoundation = [...does, ...bucks];
-  let staleCount = 0;
   for (const rabbit of allFoundation) {
     if (rabbit.status !== RabbitStatus.ACTIVE) continue;
-    const entries = randInt(rng, 3, 5);
-    const makeStale = staleCount < Math.ceil(allFoundation.length * 0.2);
-    const latestDaysBack = makeStale ? randInt(rng, 55, 90) : randInt(rng, 5, 20);
+    const daysOnFarm = Math.max(
+      1,
+      Math.floor((Date.now() - rabbit.acquisitionDate.getTime()) / 86_400_000)
+    );
+    const entries = Math.max(2, Math.min(6, Math.floor(daysOnFarm / 60)));
     const startingWeight = rabbit.gender === Gender.MALE
       ? round2(2.7 + rng() * 0.8)
       : round2(2.4 + rng() * 0.8);
     for (let e = 0; e < entries; e++) {
-      const ageFromNow = latestDaysBack + (entries - 1 - e) * 30;
-      if (ageFromNow > 365) continue;
-      const weightKg = round2(startingWeight + e * (0.12 + rng() * 0.12));
+      const ageFromNow = Math.max(
+        1,
+        daysOnFarm - Math.round(((daysOnFarm - 5) * e) / (entries - 1))
+      );
+      const weightKg = round2(startingWeight + e * (0.01 + rng() * 0.02));
       await WeightLog.create({
         userId: cfg.clerkId,
         rabbit: rabbit._id,
         weightKg,
         recordedAt: daysAgo(ageFromNow),
-        notes: e === entries - 1 ? 'Routine monthly weigh-in' : 'Growth monitoring',
+        notes: e === 0 ? 'Baseline weight at intake' : 'Routine weight check recorded in farm register',
       });
     }
-    if (makeStale) staleCount++;
   }
 
   // -------------------------------------------------------------------
@@ -577,16 +764,18 @@ async function seedFarm(cfg: FarmConfig) {
     breedingCount++;
     return breeding;
   }
+  const bucksAvailableAt = (pairedDate: Date) =>
+    activeBucks.filter((buck) => buck.acquisitionDate.getTime() <= pairedDate.getTime());
 
   if (breedingEligibleDoes.length && activeBucks.length) {
     // 1) Two completed pairings -> litters (one weaned, one still nursing)
     for (let i = 0; i < Math.min(2, breedingEligibleDoes.length); i++) {
       const doe = breedingEligibleDoes[i];
-      const buck = pick(rng, activeBucks);
       const isWeaned = i === 0;
       const gestation = breeds.find((b) => b._id.equals(doe.breed))?.gestationDays ?? 31;
-      const litterAgeDays = isWeaned ? randInt(rng, 42, 100) : randInt(rng, 20, 55);
+      const litterAgeDays = isWeaned ? randInt(rng, 42, 100) : randInt(rng, 20, 41);
       const pairedDate = daysAgo(gestation + litterAgeDays);
+      const buck = pick(rng, bucksAvailableAt(pairedDate));
       const breeding = await pairFor(doe, buck, pairedDate);
 
       breeding.status = BreedingStatus.CONFIRMED_PREGNANT;
@@ -637,7 +826,7 @@ async function seedFarm(cfg: FarmConfig) {
           acquisitionType: AcquisitionType.BORN_ON_FARM,
           acquisitionDate: kindleDate,
           purpose: chance(rng, 0.6) ? RabbitPurpose.MEAT : RabbitPurpose.BREEDING_STOCK,
-          cage: isWeaned ? takeCage(cagesByType[CageType.GROW_OUT] ?? [], { i: retainedKits.length }) : null,
+          cage: isWeaned ? takeGrowOutCage() : null,
           imageUrl: pick(rng, SEED_RABBIT_IMAGES),
           color: pick(rng, ['White', 'Grey', 'Brown', 'Black', 'Broken']),
         });
@@ -669,9 +858,9 @@ async function seedFarm(cfg: FarmConfig) {
     // 2) Upcoming pairing (due soon) - CONFIRMED_PREGNANT, due within days
     if (breedingEligibleDoes.length > 2) {
       const doe = breedingEligibleDoes[2];
-      const buck = pick(rng, activeBucks);
       const gestation = breeds.find((b) => b._id.equals(doe.breed))?.gestationDays ?? 31;
       const pairedDate = daysAgo(gestation - 2);
+      const buck = pick(rng, bucksAvailableAt(pairedDate));
       const breeding = await pairFor(doe, buck, pairedDate);
       breeding.status = BreedingStatus.CONFIRMED_PREGNANT;
       breeding.confirmedPregnantDate = addDays(pairedDate, 12);
@@ -681,17 +870,17 @@ async function seedFarm(cfg: FarmConfig) {
     // 3) Overdue pairing - still PAIRED past its expected due date
     if (breedingEligibleDoes.length > 3) {
       const doe = breedingEligibleDoes[3];
-      const buck = pick(rng, activeBucks);
       const gestation = breeds.find((b) => b._id.equals(doe.breed))?.gestationDays ?? 31;
       const pairedDate = daysAgo(gestation + randInt(rng, 3, 8));
+      const buck = pick(rng, bucksAvailableAt(pairedDate));
       await pairFor(doe, buck, pairedDate);
     }
 
     // 4) Failed pairing
     if (breedingEligibleDoes.length > 4) {
       const doe = breedingEligibleDoes[4];
-      const buck = pick(rng, activeBucks);
       const pairedDate = daysAgo(randInt(rng, 40, 70));
+      const buck = pick(rng, bucksAvailableAt(pairedDate));
       const breeding = await pairFor(doe, buck, pairedDate);
       breeding.status = BreedingStatus.FAILED;
       breeding.failureReason = 'No conception detected on palpation check';
@@ -701,8 +890,8 @@ async function seedFarm(cfg: FarmConfig) {
     // 5) Aborted pairing
     if (breedingEligibleDoes.length > 5) {
       const doe = breedingEligibleDoes[5];
-      const buck = pick(rng, activeBucks);
       const pairedDate = daysAgo(randInt(rng, 25, 40));
+      const buck = pick(rng, bucksAvailableAt(pairedDate));
       const breeding = await pairFor(doe, buck, pairedDate);
       breeding.status = BreedingStatus.ABORTED;
       breeding.confirmedPregnantDate = addDays(pairedDate, 12);
@@ -710,6 +899,125 @@ async function seedFarm(cfg: FarmConfig) {
       await breeding.save();
     }
   }
+
+  // Historical cycles are spaced to leave time for kindling, nursing, and
+  // doe recovery. Only a representative kit from each litter is individually
+  // tagged; the complete litter count remains on the litter record.
+  let historicalSaleCount = 0;
+  if (breedingEligibleDoes.length && activeBucks.length) {
+    for (const doe of breedingEligibleDoes) {
+      const maturityAgeDays = breeds.find((breed) => breed._id.equals(doe.breed))?.maturityAgeDays ?? 150;
+      const ageDays = doe.dateOfBirth
+        ? Math.floor((Date.now() - doe.dateOfBirth.getTime()) / 86_400_000)
+        : periodDays;
+      const latestPairAge = Math.min(
+        periodDays - 1,
+        ageDays - maturityAgeDays - 1,
+        Math.floor((Date.now() - doe.acquisitionDate.getTime()) / 86_400_000) - 1
+      );
+
+      for (let pairAgeDays = 160; pairAgeDays <= latestPairAge; pairAgeDays += 150) {
+        const pairedDate = daysAgo(pairAgeDays);
+        const availableBucks = bucksAvailableAt(pairedDate);
+        if (availableBucks.length === 0) continue;
+        const buck = pick(rng, availableBucks);
+        const breeding = await pairFor(doe, buck, pairedDate);
+        if (!chance(rng, cfg.conceptionRate)) {
+          breeding.status = BreedingStatus.FAILED;
+          breeding.failureReason = pick(rng, [
+            'No conception detected at the follow-up check.',
+            'Doe was rebred after the first service did not take.',
+            'Pregnancy was not confirmed during the scheduled palpation check.',
+          ]);
+          breeding.notes = 'Service and follow-up outcome entered in the breeding register.';
+          await breeding.save();
+          continue;
+        }
+        breeding.status = BreedingStatus.CONFIRMED_PREGNANT;
+        breeding.confirmedPregnantDate = addDays(pairedDate, 12);
+        breeding.notes = 'Pregnancy check recorded in the doe card; follow-up entered in the breeding register.';
+        await breeding.save();
+
+        const kindleDate = breeding.expectedDueDate;
+        const bornAlive = randInt(rng, 5, 9);
+        const mortalityEvents = chance(rng, cfg.kitLossRate)
+          ? [{ date: addDays(kindleDate, randInt(rng, 3, 10)), count: 1, cause: pick(rng, ['chilling', 'weak kit', 'crushed in nest']) }]
+          : [];
+        const aliveAtWeaning =
+          bornAlive - mortalityEvents.reduce((total, event) => total + event.count, 0);
+        const kitsWeaned = aliveAtWeaning - randInt(rng, 0, Math.min(2, aliveAtWeaning - 1));
+        const weaningDate = addDays(kindleDate, randInt(rng, 40, 45));
+        const litter = await Litter.create({
+          userId: cfg.clerkId,
+          breeding: breeding._id,
+          doe: doe._id,
+          buck: buck._id,
+          kindleDate,
+          kitsBornAlive: bornAlive,
+          kitsBornDead: chance(rng, cfg.kitLossRate * 0.6) ? 1 : 0,
+          mortalityEvents,
+          kitsWeaned,
+          weaningDate,
+          notes: 'Kindling and weaning counts reconciled against the nest-box and litter register.',
+        });
+        litterCount++;
+
+        const kitPurpose = chance(rng, 0.75) ? RabbitPurpose.MEAT : RabbitPurpose.BREEDING_STOCK;
+        const kitAgeDays = Math.floor((Date.now() - kindleDate.getTime()) / 86_400_000);
+        const willSell = kitPurpose === RabbitPurpose.MEAT && kitAgeDays >= 90 && chance(rng, 0.7);
+        const kit = await Rabbit.create({
+          userId: cfg.clerkId,
+          tagNumber: nextTag(),
+          breed: doe.breed,
+          gender: chance(rng, 0.5) ? Gender.FEMALE : Gender.MALE,
+          dateOfBirth: kindleDate,
+          status: RabbitStatus.ACTIVE,
+          healthStatus: HealthStatus.HEALTHY,
+          sire: buck._id,
+          dam: doe._id,
+          acquisitionType: AcquisitionType.BORN_ON_FARM,
+          acquisitionDate: kindleDate,
+          purpose: kitPurpose,
+          cage: willSell ? null : takeGrowOutCage(),
+          imageUrl: pick(rng, SEED_RABBIT_IMAGES),
+          color: pick(rng, ['White', 'Grey', 'Brown', 'Black', 'Broken']),
+          notes: `Representative tagged kit from litter ${litter._id}.`,
+        });
+        retainedKits.push(kit);
+
+        const weaningWeight = round2(0.9 + rng() * 0.6);
+        await WeightLog.create({
+          userId: cfg.clerkId,
+          rabbit: kit._id,
+          weightKg: weaningWeight,
+          recordedAt: weaningDate,
+          notes: 'Weaning weight entered from the litter register.',
+        });
+
+        if (willSell) {
+          const saleDate = addDays(kindleDate, randInt(rng, 90, Math.min(140, kitAgeDays)));
+          await Sale.create({
+            userId: cfg.clerkId,
+            buyerName: pick(rng, ['Nakuru Town Butchery', 'local hotel kitchen', 'farm-gate customer', 'regional meat trader']),
+            buyerContact: `+2547${randInt(rng, 10000000, 99999999)}`,
+            items: [{
+              itemType: SaleItemType.LIVE_RABBIT,
+              rabbit: kit._id,
+              description: 'Farm-raised meat rabbit',
+              quantity: 1,
+              unitPrice: randInt(rng, 1000, 1700),
+            }],
+            totalAmount: 0,
+            paymentMethod: chance(rng, 0.75) ? PaymentMethod.MPESA : PaymentMethod.CASH,
+            date: saleDate,
+            notes: 'Sale recorded against the rabbit tag and buyer receipt book.',
+          });
+          historicalSaleCount++;
+        }
+      }
+    }
+  }
+
   summary.breedings = breedingCount;
   summary.litters = litterCount;
   summary.rabbits_retained_kits = retainedKits.length;
@@ -719,17 +1027,49 @@ async function seedFarm(cfg: FarmConfig) {
   // what the app's syncFollowUpSchedule server action does)
   // -------------------------------------------------------------------
   const allRabbits = [...does, ...bucks, ...retainedKits];
+  const healthCandidates = allRabbits.filter(
+    (rabbit) => rabbit.status === RabbitStatus.ACTIVE && rabbit.healthStatus !== HealthStatus.QUARANTINED
+  );
   const healthEvents: { rabbit: IRabbit; type: HealthRecordType; outcome: HealthRecordOutcome; diseaseIdx?: number; cost: number; followUp: boolean }[] =
     [];
+  let historicalHealthCount = 0;
+  for (const rabbit of allRabbits) {
+    if (rabbit.status !== RabbitStatus.ACTIVE || rabbit.healthStatus === HealthStatus.QUARANTINED) continue;
+    const daysOnFarm = Math.floor((Date.now() - rabbit.acquisitionDate.getTime()) / 86_400_000);
+    const oldestCheckup = Math.floor(Math.min(daysOnFarm, periodDays - 10) / 180) * 180;
+    for (let ageFromNow = oldestCheckup; ageFromNow >= 45; ageFromNow -= 180) {
+      const date = daysAgo(ageFromNow);
+      const cost = randInt(rng, 120, 350);
+      const record = await HealthRecord.create({
+        userId: cfg.clerkId,
+        rabbit: rabbit._id,
+        type: HealthRecordType.ROUTINE_CHECKUP,
+        date,
+        cost,
+        outcome: HealthRecordOutcome.RECOVERED,
+        notes: 'Body condition, eyes, nose, feet, and teeth checked; findings entered in the health register.',
+      });
+      await Expense.create({
+        userId: cfg.clerkId,
+        category: ExpenseCategory.VETERINARY,
+        description: `Routine health check - ${rabbit.tagNumber}`,
+        amount: cost,
+        paymentMethod: chance(rng, 0.6) ? PaymentMethod.CASH : PaymentMethod.MPESA,
+        date: record.date,
+        relatedRabbit: rabbit._id,
+      });
+      historicalHealthCount++;
+    }
+  }
 
-  if (allRabbits.length) {
+  if (healthCandidates.length) {
     healthEvents.push(
-      { rabbit: allRabbits[0], type: HealthRecordType.VACCINATION, outcome: HealthRecordOutcome.RECOVERED, cost: 150, followUp: true }
+      { rabbit: healthCandidates[0], type: HealthRecordType.VACCINATION, outcome: HealthRecordOutcome.RECOVERED, cost: 150, followUp: true }
     );
   }
-  if (allRabbits.length > 1) {
+  if (healthCandidates.length > 1) {
     healthEvents.push({
-      rabbit: allRabbits[1],
+      rabbit: healthCandidates[1],
       type: HealthRecordType.ILLNESS,
       outcome: HealthRecordOutcome.RECOVERED,
       diseaseIdx: 0, // coccidiosis
@@ -737,9 +1077,9 @@ async function seedFarm(cfg: FarmConfig) {
       followUp: true,
     });
   }
-  if (allRabbits.length > 2) {
+  if (healthCandidates.length > 2) {
     healthEvents.push({
-      rabbit: allRabbits[2],
+      rabbit: healthCandidates[2],
       type: HealthRecordType.ILLNESS,
       outcome: HealthRecordOutcome.CHRONIC,
       diseaseIdx: 1, // pasteurellosis
@@ -747,18 +1087,18 @@ async function seedFarm(cfg: FarmConfig) {
       followUp: true,
     });
   }
-  if (allRabbits.length > 3) {
+  if (healthCandidates.length > 3) {
     healthEvents.push({
-      rabbit: allRabbits[3],
+      rabbit: healthCandidates[3],
       type: HealthRecordType.DEWORMING,
       outcome: HealthRecordOutcome.ONGOING,
       cost: 100,
       followUp: false,
     });
   }
-  if (allRabbits.length > 4) {
+  if (healthCandidates.length > 4) {
     healthEvents.push({
-      rabbit: allRabbits[4],
+      rabbit: healthCandidates[4],
       type: HealthRecordType.INJURY,
       outcome: HealthRecordOutcome.ONGOING,
       cost: 300,
@@ -819,47 +1159,65 @@ async function seedFarm(cfg: FarmConfig) {
       scheduleCount++;
     }
   }
-  summary.healthRecords = healthRecordCount;
+  summary.healthRecords = healthRecordCount + historicalHealthCount;
 
   // -------------------------------------------------------------------
-  // Feed logs (restocks -> matching Expense, then consumption drawdown)
+  // Monthly feed stock cards (supplier restock + four weekly issues)
   // -------------------------------------------------------------------
   let feedLogCount = 0;
+  const feedingHeadcount = Math.max(
+    cfg.foundationDoes + cfg.foundationBucks,
+    allRabbits.filter((rabbit) => rabbit.status === RabbitStatus.ACTIVE).length
+  );
   for (const feedType of feedTypes) {
-    for (const daysBack of [55, 20]) {
-      const qty = feedType.unit === FeedUnit.BALE ? randInt(rng, 8, 15) : randInt(rng, 80, 150);
-      const restockDate = daysAgo(daysBack);
+    for (let monthIndex = cfg.operatingMonths - 1; monthIndex >= 0; monthIndex--) {
+      const progress = (cfg.operatingMonths - monthIndex) / cfg.operatingMonths;
+      const monthHeadcount = Math.max(
+        cfg.foundationDoes + cfg.foundationBucks,
+        Math.round(
+          cfg.foundationDoes + cfg.foundationBucks +
+            (feedingHeadcount - cfg.foundationDoes - cfg.foundationBucks) * progress
+        )
+      );
+      const monthlyQuantity = round2(
+        feedType.consumptionRatePerRabbit *
+          monthHeadcount *
+          30 /
+          feedType.consumptionPeriodDays
+      );
+      const restockDate = daysAgo(monthIndex * 30 + 28);
       await FeedLog.create({
         userId: cfg.clerkId,
         feedType: feedType._id,
         direction: 'restock',
-        quantity: qty,
+        quantity: monthlyQuantity,
         date: restockDate,
-        notes: 'Bulk restock',
+        notes: 'Monthly stock count checked against the supplier invoice and feed stock card.',
       });
       feedLogCount++;
       await Expense.create({
         userId: cfg.clerkId,
         category: ExpenseCategory.FEED,
-        description: `Restock: ${feedType.name} (${qty} ${feedType.unit})`,
-        amount: round2(qty * (feedType.costPerUnit ?? 0)),
-        paymentMethod: chance(rng, 0.5) ? PaymentMethod.MPESA : PaymentMethod.CASH,
+        description: `Restock: ${feedType.name} (${monthlyQuantity} ${feedType.unit})`,
+        amount: round2(monthlyQuantity * (feedType.costPerUnit ?? 0)),
+        paymentMethod: chance(rng, 0.65) ? PaymentMethod.MPESA : PaymentMethod.CASH,
         date: restockDate,
         relatedFeedType: feedType._id,
+        vendor: pick(rng, ['local agrovet', 'county feed mill', 'farmers cooperative', 'nearby hay grower']),
+        notes: 'Quantity and unit price recorded from the delivery note.',
       });
-    }
-    for (let w = 0; w < 6; w++) {
-      const consumeQty = feedType.unit === FeedUnit.BALE ? randInt(rng, 1, 2) : randInt(rng, 8, 18);
-      await FeedLog.create({
-        userId: cfg.clerkId,
-        feedType: feedType._id,
-        direction: 'consumption',
-        quantity: consumeQty,
-        rabbitsFed: allRabbits.filter((r) => r.status === RabbitStatus.ACTIVE).length,
-        date: daysAgo(w * 7 + 2),
-        notes: 'Weekly feeding round',
-      });
-      feedLogCount++;
+      for (const daysAfterRestock of [7, 14, 21, 27]) {
+        await FeedLog.create({
+          userId: cfg.clerkId,
+          feedType: feedType._id,
+          direction: 'consumption',
+          quantity: round2(monthlyQuantity / 4),
+          rabbitsFed: monthHeadcount,
+          date: daysAgo(monthIndex * 30 + 28 - daysAfterRestock),
+          notes: 'Weekly feed issue weighed at the store and recorded by shed row.',
+        });
+        feedLogCount++;
+      }
     }
   }
   summary.feedLogs = feedLogCount;
@@ -911,12 +1269,31 @@ async function seedFarm(cfg: FarmConfig) {
     });
     scheduleStandaloneCount++;
   }
-  summary.schedules = scheduleCount + scheduleStandaloneCount;
+  let scheduleHistoryCount = 0;
+  for (let monthIndex = 2; monthIndex < cfg.operatingMonths; monthIndex += 3) {
+    const dueDate = daysAgo(monthIndex * 30 + 18);
+    await Schedule.create({
+      userId: cfg.clerkId,
+      title: 'Quarterly shed sanitation and parasite-control round',
+      type: ScheduleType.DEWORMING,
+      dueDate,
+      status: ScheduleStatus.COMPLETED,
+      completedDate: addDays(dueDate, randInt(rng, 1, 3)),
+      recurrence: { frequency: RecurrenceFrequency.CUSTOM_DAYS, customDays: 90 },
+      notes: 'Completed round recorded in the farm calendar and treatment register.',
+    });
+    scheduleHistoryCount++;
+  }
+  summary.schedules = scheduleCount + scheduleStandaloneCount + scheduleHistoryCount;
 
   // -------------------------------------------------------------------
   // Sales (live rabbits + meat) and remaining operating expenses
   // -------------------------------------------------------------------
-  const sellableRabbits = retainedKits.filter((k) => k.purpose === RabbitPurpose.MEAT || chance(rng, 0.3));
+  const sellableRabbits = retainedKits.filter((rabbit) => {
+    if (rabbit.status !== RabbitStatus.ACTIVE || !rabbit.dateOfBirth) return false;
+    const ageDays = Math.floor((Date.now() - rabbit.dateOfBirth.getTime()) / 86_400_000);
+    return ageDays >= 90 && (rabbit.purpose === RabbitPurpose.MEAT || chance(rng, 0.3));
+  });
   let saleCount = 0;
   for (let i = 0; i < Math.min(2, sellableRabbits.length); i++) {
     const rabbit = sellableRabbits[i];
@@ -940,7 +1317,8 @@ async function seedFarm(cfg: FarmConfig) {
       ],
       totalAmount: 0, // recomputed by pre-validate hook
       paymentMethod: chance(rng, 0.7) ? PaymentMethod.MPESA : PaymentMethod.CASH,
-      date: addDays(birthDate, randInt(rng, 3, Math.max(3, ageInDays))),
+      date: addDays(birthDate, randInt(rng, 90, ageInDays)),
+      notes: 'Rabbit tag, buyer contact, payment method, and receipt-book entry reconciled.',
     });
     saleCount++;
   }
@@ -965,29 +1343,87 @@ async function seedFarm(cfg: FarmConfig) {
     date: daysAgo(randInt(rng, 5, 50)),
   });
   saleCount++;
-  summary.sales = saleCount;
 
-  // Recurring overhead expenses spread across the last 6 months, for the
-  // monthly trend / net-profit charts to have real month-over-month shape.
+  // Monthly customer orders and farm overhead cover the full operating
+  // history. Output trends differ by farm scenario rather than using a
+  // single recent-month template.
   let opexCount = 0;
-  for (let m = 0; m < 6; m++) {
-    const monthDate = daysAgo(m * 30 + randInt(rng, 1, 5));
-    await Expense.create({
+  for (let monthIndex = cfg.operatingMonths - 1; monthIndex >= 0; monthIndex--) {
+    const monthDate = daysAgo(monthIndex * 30 + randInt(rng, 1, 5));
+    const progress = (cfg.operatingMonths - monthIndex) / cfg.operatingMonths;
+    const scenarioText = cfg.scenario.toLowerCase();
+    const trendMultiplier = /improv|grow|recover/.test(scenarioText)
+      ? 0.75 + progress * 0.5
+      : /struggl|dryland/.test(scenarioText)
+        ? 1.15 - progress * 0.4
+        : 1;
+    const outputFactor = trendMultiplier * (0.8 + rng() * 0.4);
+    const meatQuantity = Math.max(
+      1,
+      Math.round(cfg.foundationDoes * 2.5 * cfg.productionMultiplier * outputFactor)
+    );
+    const orderDate = daysAgo(monthIndex * 30 + randInt(rng, 8, 20));
+    await Sale.create({
       userId: cfg.clerkId,
-      category: ExpenseCategory.LABOR,
-      description: 'Farm attendant monthly wage',
-      amount: randInt(rng, 6000, 9000),
-      paymentMethod: PaymentMethod.MPESA,
-      date: monthDate,
+      buyerName: pick(rng, [
+        'Nakuru Town Butchery',
+        'local hotel kitchen',
+        'farm-gate customer',
+        'county market trader',
+        'community school kitchen',
+      ]),
+      buyerContact: `+2547${randInt(rng, 10000000, 99999999)}`,
+      items: [{
+        itemType: SaleItemType.MEAT,
+        description: 'Dressed rabbit meat (kg)',
+        quantity: meatQuantity,
+        unitPrice: randInt(rng, 500, 800),
+      }],
+      totalAmount: 0,
+      paymentMethod: pick(rng, [PaymentMethod.MPESA, PaymentMethod.CASH, PaymentMethod.BANK_TRANSFER]),
+      date: orderDate,
+      notes: 'Customer order and payment cross-checked against the sales and dispatch book.',
     });
-    opexCount++;
+    saleCount++;
+
+    if (monthIndex % 3 === 0) {
+      await Sale.create({
+        userId: cfg.clerkId,
+        buyerName: 'Nearby crop farmer',
+        items: [{
+          itemType: SaleItemType.MANURE,
+          description: 'Bagged rabbit manure (50 kg sack)',
+          quantity: randInt(rng, 2, 8),
+          unitPrice: randInt(rng, 250, 400),
+        }],
+        totalAmount: 0,
+        paymentMethod: chance(rng, 0.6) ? PaymentMethod.MPESA : PaymentMethod.CASH,
+        date: orderDate,
+        notes: 'Manure sacks counted at collection and entered in the sales book.',
+      });
+      saleCount++;
+    }
+
+    if (cfg.paidLabour) {
+      await Expense.create({
+        userId: cfg.clerkId,
+        category: ExpenseCategory.LABOR,
+        description: 'Part-time farm attendant wage',
+        amount: round2(randInt(rng, 6000, 9000) * cfg.inputCostMultiplier),
+        paymentMethod: PaymentMethod.MPESA,
+        date: monthDate,
+        notes: 'Monthly attendance and wage payment recorded.',
+      });
+      opexCount++;
+    }
     await Expense.create({
       userId: cfg.clerkId,
       category: ExpenseCategory.UTILITIES,
-      description: 'Water and electricity',
-      amount: randInt(rng, 800, 2000),
-      paymentMethod: PaymentMethod.MPESA,
+      description: cfg.location.includes('Makueni') ? 'Water delivery and pumping costs' : 'Water, lighting, and phone/data',
+      amount: round2(randInt(rng, 800, 2000) * cfg.inputCostMultiplier),
+      paymentMethod: chance(rng, 0.7) ? PaymentMethod.MPESA : PaymentMethod.CASH,
       date: monthDate,
+      notes: 'Monthly utility and water expenses reconciled from receipts.',
     });
     opexCount++;
     if (chance(rng, 0.4)) {
@@ -995,9 +1431,10 @@ async function seedFarm(cfg: FarmConfig) {
         userId: cfg.clerkId,
         category: ExpenseCategory.EQUIPMENT,
         description: pick(rng, ['Automatic water nipples (pack)', 'Replacement feeders', 'Wire mesh for cage repair']),
-        amount: randInt(rng, 1200, 4500),
+        amount: round2(randInt(rng, 1200, 4500) * cfg.inputCostMultiplier),
         paymentMethod: PaymentMethod.CASH,
         date: monthDate,
+        notes: 'Equipment purchase entered against the maintenance book and receipt.',
       });
       opexCount++;
     }
@@ -1005,14 +1442,18 @@ async function seedFarm(cfg: FarmConfig) {
       await Expense.create({
         userId: cfg.clerkId,
         category: ExpenseCategory.UPKEEP,
-        description: 'Cage and shed maintenance',
-        amount: randInt(rng, 500, 2000),
+        description: cfg.scenario.toLowerCase().includes('dryland')
+          ? 'Shade, water-line, and shed maintenance'
+          : 'Cage and shed maintenance',
+        amount: round2(randInt(rng, 500, 2000) * cfg.inputCostMultiplier),
         paymentMethod: PaymentMethod.CASH,
         date: monthDate,
+        notes: 'Repair materials and labour recorded from the maintenance log.',
       });
       opexCount++;
     }
   }
+  summary.sales = saleCount + historicalSaleCount;
   summary.expenses_opex = opexCount;
 
   console.log(`   ${cfg.farmName}:`, summary);

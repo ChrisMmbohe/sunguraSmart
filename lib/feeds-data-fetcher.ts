@@ -20,6 +20,33 @@ import type {
   CategoryQuantity,
   LowStockItem,
 } from "@/app/feeds/types"
+import type { IFeedType, IFeedLog, ICage } from "@/database"
+
+interface FeedLogLean extends Omit<IFeedLog, "feedType" | "cage"> {
+  feedType: Pick<IFeedType, "_id" | "name" | "category" | "unit" | "costPerUnit">
+  cage?: Pick<ICage, "_id" | "label"> | null
+}
+
+interface FeedStockLean {
+  _id: unknown
+  costPerUnit: number
+  stockOnHand: number
+  name: string
+  category: IFeedType["category"]
+  unit: IFeedType["unit"]
+  reorderThreshold: number
+}
+
+interface MonthTrendLean {
+  _id: { year: number; month: number }
+  totalKg?: number
+  totalSpend?: number
+}
+
+interface CategoryTrendLean {
+  _id: { category: IFeedType["category"]; unit: IFeedType["unit"] }
+  total: number
+}
 
 function requireUserId(userId: string | null): asserts userId is string {
   if (!userId) {
@@ -50,7 +77,7 @@ export async function getFeedTypes(): Promise<FeedTypeRowData[]> {
   await dbConnect()
 
   const [feedTypes, activeRabbitCount] = await Promise.all([
-    FeedType.find({ userId }).sort({ name: 1 }).lean<any[]>(),
+    FeedType.find({ userId }).sort({ name: 1 }).lean<IFeedType[]>(),
     Rabbit.countDocuments({ userId, status: RabbitStatus.ACTIVE }),
   ])
 
@@ -91,7 +118,7 @@ export async function getFeedLogs(): Promise<FeedLogRowData[]> {
     .populate({ path: "feedType", select: "name category unit costPerUnit" })
     .populate({ path: "cage", select: "label" })
     .sort({ date: -1 })
-    .lean<any[]>()
+    .lean<FeedLogLean[]>()
 
   return logs
     .filter((l) => l.feedType) // guard against a feed type deleted out from under a log
@@ -129,8 +156,8 @@ export async function getFeedFormOptions(): Promise<FeedFormOptions> {
   await dbConnect()
 
   const [feedTypes, cages] = await Promise.all([
-    FeedType.find({ userId }).select("name unit stockOnHand").sort({ name: 1 }).lean<any[]>(),
-    Cage.find({ userId }).select("label location").sort({ label: 1 }).lean<any[]>(),
+    FeedType.find({ userId }).select("name unit stockOnHand").sort({ name: 1 }).lean<IFeedType[]>(),
+    Cage.find({ userId }).select("label location").sort({ label: 1 }).lean<ICage[]>(),
   ])
 
   return {
@@ -168,8 +195,8 @@ export async function getFeedAnalytics(): Promise<FeedAnalyticsSummary> {
 
   const [feedTypes, lowStockDocs, logsThisMonth, feedEfficiency, pelletsTrendRaw, spendTrendRaw, categoryRaw] =
     await Promise.all([
-      FeedType.find({ userId }).select("costPerUnit stockOnHand").lean<any[]>(),
-      FeedType.lowStock(userId).select("name category unit stockOnHand reorderThreshold").lean<any[]>(),
+      FeedType.find({ userId }).select("costPerUnit stockOnHand").lean<FeedStockLean[]>(),
+      FeedType.lowStock(userId).select("name category unit stockOnHand reorderThreshold").lean<FeedStockLean[]>(),
       FeedLog.countDocuments({ userId, date: { $gte: startOfMonth } }),
       FeedLog.getFeedEfficiency(userId, 30),
       FeedLog.aggregate([
@@ -221,8 +248,12 @@ export async function getFeedAnalytics(): Promise<FeedAnalyticsSummary> {
   )
 
   const monthKey = (year: number, month: number) => `${year}-${month}`
-  const pelletsMap = new Map(pelletsTrendRaw.map((r: any) => [monthKey(r._id.year, r._id.month), r.totalKg]))
-  const spendMap = new Map(spendTrendRaw.map((r: any) => [monthKey(r._id.year, r._id.month), r.totalSpend]))
+  const pelletsMap = new Map(
+    (pelletsTrendRaw as MonthTrendLean[]).map((r) => [monthKey(r._id.year, r._id.month), r.totalKg ?? 0])
+  )
+  const spendMap = new Map(
+    (spendTrendRaw as MonthTrendLean[]).map((r) => [monthKey(r._id.year, r._id.month), r.totalSpend ?? 0])
+  )
 
   const pelletsConsumptionTrend: MonthlyQuantityPoint[] = []
   const feedSpendTrend: MonthlyQuantityPoint[] = []
@@ -234,7 +265,7 @@ export async function getFeedAnalytics(): Promise<FeedAnalyticsSummary> {
     feedSpendTrend.push({ month: label, value: Math.round((spendMap.get(key) ?? 0) * 100) / 100 })
   }
 
-  const consumptionByCategory: CategoryQuantity[] = categoryRaw.map((r: any) => ({
+  const consumptionByCategory: CategoryQuantity[] = (categoryRaw as CategoryTrendLean[]).map((r) => ({
     category: r._id.category,
     unit: r._id.unit,
     total: Math.round(r.total * 100) / 100,

@@ -14,7 +14,7 @@ export interface IDisease extends Document, ITenantFields {
   updatedAt: Date;
 }
 
-interface IDiseaseModel extends Model<IDisease> {}
+type IDiseaseModel = Model<IDisease>;
 
 const DiseaseSchema = new Schema<IDisease, IDiseaseModel>(
   {

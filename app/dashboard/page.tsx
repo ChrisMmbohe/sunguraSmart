@@ -45,6 +45,16 @@ import {
   HealthStatus,
   HealthRecordOutcome,
 } from "@/database"
+import type { IBreeding, ISchedule, IRabbit } from "@/database"
+
+interface DashboardBreedingLean extends Omit<IBreeding, "doe" | "buck"> {
+  doe: Pick<IRabbit, "_id" | "name" | "tagNumber"> | null
+  buck: Pick<IRabbit, "_id" | "name" | "tagNumber"> | null
+}
+
+interface DashboardScheduleLean extends Omit<ISchedule, "rabbit"> {
+  rabbit: Pick<IRabbit, "_id" | "name" | "tagNumber"> | null
+}
 
 // ---------------------------------------------------------------------------
 // Data loading
@@ -175,8 +185,8 @@ async function getDashboardStats(userId: string): Promise<DashboardStats> {
     }),
     Sale.monthlyRevenueTrend(userId, 6),
     Expense.monthlyExpenseTrend(userId, 6),
-    Breeding.findDueSoon(userId, 5).populate("doe buck", "name tagNumber"),
-    Schedule.findUpcoming(userId, 7).populate("rabbit", "name tagNumber"),
+    Breeding.findDueSoon(userId, 5).populate("doe buck", "name tagNumber").lean<DashboardBreedingLean[]>(),
+    Schedule.findUpcoming(userId, 7).populate("rabbit", "name tagNumber").lean<DashboardScheduleLean[]>(),
   ])
 
   const breedNameById = new Map(breeds.map((b) => [String(b._id), b.name]))
@@ -211,7 +221,7 @@ async function getDashboardStats(userId: string): Promise<DashboardStats> {
     },
     feed: {
       gramsPerRabbitPerDay: feedEfficiency.pelletsGramsPerRabbitPerDay,
-      lowStock: lowStockFeedTypes.map((f: any) => ({
+      lowStock: lowStockFeedTypes.map((f) => ({
         id: String(f._id),
         name: f.name,
         category: f.category,
@@ -222,14 +232,14 @@ async function getDashboardStats(userId: string): Promise<DashboardStats> {
     },
     cages: cageStats,
     attention: {
-      dueBreedings: dueBreedings.map((b: any) => ({
+      dueBreedings: dueBreedings.map((b) => ({
         id: String(b._id),
         doeName: b.doe?.name ?? b.doe?.tagNumber ?? "Doe",
         buckName: b.buck?.name ?? b.buck?.tagNumber ?? "Buck",
         expectedDueDate: b.expectedDueDate,
         isOverdue: b.expectedDueDate.getTime() < now,
       })),
-      upcomingSchedule: upcomingSchedule.map((s: any) => ({
+      upcomingSchedule: upcomingSchedule.map((s) => ({
         id: String(s._id),
         title: s.title,
         type: s.type,

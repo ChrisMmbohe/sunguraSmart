@@ -13,7 +13,7 @@ export interface IWeightLog extends Document, ITenantFields {
   updatedAt: Date;
 }
 
-interface IWeightLogModel extends Model<IWeightLog> {}
+type IWeightLogModel = Model<IWeightLog>;
 
 const WeightLogSchema = new Schema<IWeightLog, IWeightLogModel>(
   {

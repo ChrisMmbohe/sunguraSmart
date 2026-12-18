@@ -7,19 +7,25 @@ import { dbConnect, Cage, Rabbit, RabbitStatus, CageStatus } from "@/database"
 import { CageCardsClient } from "@/components/cagecards/cage-cards-client"
 import { PageErrorState } from "@/components/shared/page-feedback"
 import type { CageCardData, CageOccupant, CageSummary } from "./types"
+import type { ICage, IRabbit } from "@/database"
+
+interface CageRabbitLean extends Omit<IRabbit, "breed" | "cage"> {
+  breed?: { name?: string } | null
+  cage: ICage
+}
 
 async function getCageCardsData(userId: string): Promise<{ cages: CageCardData[]; summary: CageSummary }> {
   await dbConnect()
 
   const [cages, activeRabbitsWithCage, occupancyStats] = await Promise.all([
-    Cage.find({ userId }).sort({ label: 1 }).lean<any[]>(),
+    Cage.find({ userId }).sort({ label: 1 }).lean<ICage[]>(),
     // Live occupant source of truth — deliberately not Cage.currentRabbit,
     // which can only ever name a single rabbit and can't represent a
     // multi-capacity cage's full occupant list.
     Rabbit.find({ userId, status: RabbitStatus.ACTIVE, cage: { $ne: null } })
       .populate("breed", "name")
       .select("tagNumber name gender cage breed")
-      .lean<any[]>(),
+      .lean<CageRabbitLean[]>(),
     Cage.getOccupancyStats(userId),
   ])
 
@@ -31,7 +37,7 @@ async function getCageCardsData(userId: string): Promise<{ cages: CageCardData[]
       tagNumber: r.tagNumber,
       name: r.name,
       gender: r.gender,
-      breedName: (r.breed as any)?.name ?? "Unknown",
+      breedName: r.breed?.name ?? "Unknown",
     }
     const list = occupantsByCage.get(key) ?? []
     list.push(occupant)

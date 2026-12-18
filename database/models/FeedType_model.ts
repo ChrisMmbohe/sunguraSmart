@@ -1,4 +1,4 @@
-import { Schema, model, models, Model, Document, Types } from 'mongoose';
+import { Schema, model, models, Model, Document, Types, Query } from 'mongoose';
 import { tenantPlugin, ITenantFields } from '../plugins/_tenantPlugin';
 import { FeedCategory, FeedUnit } from '../../types/enums';
 import { round2, nonNegative } from '../utils/ownership.util';
@@ -20,7 +20,7 @@ export interface IFeedType extends Document, ITenantFields {
 }
 
 interface IFeedTypeModel extends Model<IFeedType> {
-  lowStock(userId: string): Promise<IFeedType[]>;
+  lowStock(userId: string): Query<IFeedType[], IFeedType>;
 }
 
 const FeedTypeSchema = new Schema<IFeedType, IFeedTypeModel>(

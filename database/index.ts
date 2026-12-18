@@ -51,7 +51,7 @@ export { Schedule } from './models/Schedule_model';
 export type { ISchedule, IScheduleModel, IScheduleRecurrence } from './models/Schedule_model';
 
 export { Sale } from './models/Sale_model';
-export type { ISale, ISaleModel } from './models/Sale_model';
+export type { ISale, ISaleItem, ISaleModel } from './models/Sale_model';
 
 export { Expense } from './models/Expense_model';
 export type { IExpense, IExpenseModel } from './models/Expense_model';

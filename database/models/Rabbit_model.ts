@@ -1,5 +1,5 @@
 import { Schema, model, models, Model, Document, Types } from 'mongoose';
-import { tenantPlugin, ITenantFields } from '../plugins/_tenantPlugin';
+import { tenantPlugin, ITenantFields, ITenantStatics } from '../plugins/_tenantPlugin';
 import { Gender, RabbitStatus, HealthStatus, AcquisitionType, RabbitPurpose, CageStatus } from '../../types/enums';
 import { daysBetween } from '../utils/ownership.util';
 import { Cage } from './Cage_model';
@@ -57,7 +57,7 @@ export interface IPopulationStats {
   byBreed: { breedId: Types.ObjectId; count: number }[];
 }
 
-export interface IRabbitModel extends Model<IRabbit> {
+export interface IRabbitModel extends Model<IRabbit>, ITenantStatics<IRabbit> {
   getPopulationStats(userId: string): Promise<IPopulationStats>;
   countPregnant(userId: string): Promise<number>;
 }

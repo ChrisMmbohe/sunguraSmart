@@ -19,6 +19,20 @@ import type {
   HealthOutcomeBreakdown,
   FollowUpUrgency,
 } from "@/app/health/types"
+import type { IHealthRecord, IRabbit, IDisease } from "@/database"
+
+interface HealthRecordLean extends Omit<IHealthRecord, "rabbit" | "disease"> {
+  rabbit?: Pick<IRabbit, "_id" | "name" | "tagNumber"> | null
+  disease?: Pick<IDisease, "_id" | "name" | "isContagious"> | null
+}
+
+interface HealthCountLean { count: number }
+interface HealthOutcomeLean { _id: IHealthRecord["outcome"]; count: number }
+interface TopDiseaseLean {
+  _id: unknown
+  disease: Pick<IDisease, "_id" | "name" | "isContagious">
+  count: number
+}
 
 function requireUserId(userId: string | null): asserts userId is string {
   if (!userId) {
@@ -57,7 +71,7 @@ export async function getHealthRecordsForTable(): Promise<HealthRecordTableData[
     .populate({ path: "rabbit", select: "name tagNumber" })
     .populate({ path: "disease", select: "name isContagious" })
     .sort({ date: -1 })
-    .lean<any[]>()
+    .lean<HealthRecordLean[]>()
 
   const now = new Date()
 
@@ -94,8 +108,8 @@ export async function getHealthFormOptions(): Promise<HealthRecordFormOptions> {
   await dbConnect()
 
   const [rabbits, diseases] = await Promise.all([
-    Rabbit.find({ userId, status: RabbitStatus.ACTIVE }).select("name tagNumber").sort({ tagNumber: 1 }).lean<any[]>(),
-    Disease.find({ userId }).select("name isContagious defaultSeverity").sort({ name: 1 }).lean<any[]>(),
+    Rabbit.find({ userId, status: RabbitStatus.ACTIVE }).select("name tagNumber").sort({ tagNumber: 1 }).lean<IRabbit[]>(),
+    Disease.find({ userId }).select("name isContagious defaultSeverity").sort({ name: 1 }).lean<IDisease[]>(),
   ])
 
   return {
@@ -118,7 +132,7 @@ export async function getDiseasesForTable(): Promise<DiseaseTableData[]> {
   requireUserId(userId)
   await dbConnect()
 
-  const diseases = await Disease.find({ userId }).sort({ name: 1 }).lean<any[]>()
+  const diseases = await Disease.find({ userId }).sort({ name: 1 }).lean<IDisease[]>()
   const counts = await HealthRecord.aggregate([
     { $match: { userId, disease: { $ne: null } } },
     { $group: { _id: "$disease", count: { $sum: 1 } } },
@@ -205,11 +219,11 @@ export async function getHealthAnalytics(): Promise<HealthAnalyticsSummary> {
     ]),
   ])
 
-  const get = (arr: any[]) => arr?.[0]?.count ?? 0
+  const get = (arr: HealthCountLean[] | undefined) => arr?.[0]?.count ?? 0
 
   const byHealthStatus = new Map(population.byHealthStatus.map((h) => [h.healthStatus, h.count]))
 
-  const outcomeBreakdown: HealthOutcomeBreakdown[] = (facetResult.outcomeBreakdown ?? []).map((r: any) => ({
+  const outcomeBreakdown: HealthOutcomeBreakdown[] = (facetResult.outcomeBreakdown as HealthOutcomeLean[]).map((r) => ({
     outcome: r._id,
     count: r.count,
   }))
@@ -229,7 +243,7 @@ export async function getHealthAnalytics(): Promise<HealthAnalyticsSummary> {
     costThisMonth: facetResult.costThisMonth?.[0]?.total ?? 0,
     outcomeBreakdown,
     byType,
-    topDiseases: (facetResult.topDiseases ?? []).map((r: any) => ({
+    topDiseases: (facetResult.topDiseases as TopDiseaseLean[]).map((r) => ({
       diseaseId: String(r._id),
       name: r.disease.name,
       isContagious: r.disease.isContagious,

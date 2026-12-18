@@ -10,6 +10,13 @@ import type {
   ScheduleUrgency,
 } from "@/app/schedule/types"
 import { ScheduleType } from "@/types/enums"
+import type { ISchedule, IRabbit } from "@/database"
+
+interface ScheduleLean extends Omit<ISchedule, "rabbit"> {
+  rabbit?: Pick<IRabbit, "_id" | "name" | "tagNumber"> | null
+}
+
+interface ScheduleCountLean { count: number }
 
 function requireUserId(userId: string | null): asserts userId is string {
   if (!userId) {
@@ -61,7 +68,7 @@ export async function getScheduleForTable(): Promise<ScheduleTableData[]> {
   const items = await Schedule.find({ userId })
     .populate({ path: "rabbit", select: "name tagNumber" })
     .sort({ dueDate: 1 })
-    .lean<any[]>()
+    .lean<ScheduleLean[]>()
 
   const now = new Date()
 
@@ -101,7 +108,7 @@ export async function getScheduleFormOptions(): Promise<ScheduleFormOptions> {
   const rabbits = await Rabbit.find({ userId, status: RabbitStatus.ACTIVE })
     .select("name tagNumber")
     .sort({ tagNumber: 1 })
-    .lean<any[]>()
+    .lean<IRabbit[]>()
 
   return {
     rabbits: rabbits.map((r) => ({
@@ -167,7 +174,7 @@ export async function getScheduleAnalytics(): Promise<ScheduleAnalyticsSummary> 
     },
   ])
 
-  const get = (arr: any[]) => arr?.[0]?.count ?? 0
+  const get = (arr: ScheduleCountLean[] | undefined) => arr?.[0]?.count ?? 0
 
   const completionWindow: Record<string, number> = {}
   for (const row of result.completionWindow ?? []) {

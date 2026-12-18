@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { Schedule } from '../database/models/Schedule_model';
 import { FeedLog } from '../database/models/FeedLog_model';
@@ -37,6 +39,18 @@ before(async () => {
 
 beforeEach(async () => {
   await resetDatabase();
+});
+
+test('cage mutations revalidate the canonical cagecards route', () => {
+  const routeDirectory = resolve(process.cwd(), 'app/cagecards');
+  const actionsFile = resolve(routeDirectory, 'actions.ts');
+
+  assert.ok(existsSync(routeDirectory), 'canonical /cagecards route must exist');
+  assert.ok(existsSync(actionsFile), 'cage actions module must exist');
+
+  const actionsSource = readFileSync(actionsFile, 'utf8');
+  assert.doesNotMatch(actionsSource, /revalidatePath\(["']\/cage-cards["']\)/);
+  assert.match(actionsSource, /revalidatePath\(["']\/cagecards["']\)/);
 });
 
 after(async () => {

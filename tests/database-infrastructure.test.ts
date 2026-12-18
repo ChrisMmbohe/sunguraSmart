@@ -3,6 +3,9 @@ import { after, before, beforeEach, test } from 'node:test';
 import { User } from '../database/models/User.model';
 import { Breed } from '../database/models/Breed_model';
 import { Rabbit } from '../database/models/Rabbit_model';
+import type { IRabbit } from '../database/models/Rabbit_model';
+import type { IBreed } from '../database/models/Breed_model';
+import type { IUser } from '../database/models/User.model';
 import {
   createTenantFixtures,
   resetDatabase,
@@ -35,13 +38,13 @@ test('repeatable tenant fixtures remain isolated', async () => {
   await assertTenantFixture(tenantA);
   await assertTenantFixture(tenantB);
 
-  const tenantARabbits = await Rabbit.findAllByUser(tenantA.userId);
+  const tenantARabbits = await Rabbit.findAllByUser(tenantA.userId).lean<IRabbit[]>();
   assert.deepEqual(
     tenantARabbits.map((rabbit) => String(rabbit._id)),
     [String(tenantA.rabbitId)]
   );
 
-  const tenantBRabbits = await Rabbit.findAllByUser(tenantB.userId);
+  const tenantBRabbits = await Rabbit.findAllByUser(tenantB.userId).lean<IRabbit[]>();
   assert.deepEqual(
     tenantBRabbits.map((rabbit) => String(rabbit._id)),
     [String(tenantB.rabbitId)]
@@ -75,7 +78,7 @@ test('foreign tenant rabbit cannot be updated or deleted', async () => {
 
   const tenantBRabbit = await Rabbit.findOneByUser(tenantB.userId, {
     _id: tenantB.rabbitId,
-  });
+  }).lean<IRabbit | null>();
   assert.ok(tenantBRabbit);
   assert.notEqual(tenantBRabbit.name, 'Unauthorized mutation');
 });
@@ -88,14 +91,14 @@ test('reset can return to no records after tenant fixtures', async () => {
 });
 
 async function assertTenantFixture(fixture: TestTenantFixture): Promise<void> {
-  const user = await User.findOne({ clerkId: fixture.userId });
+  const user = await User.findOne({ clerkId: fixture.userId }).lean<IUser | null>();
   assert.ok(user);
   assert.equal(user.farmName, fixture.farmName);
 
-  const breed = await Breed.findOneByUser(fixture.userId, { _id: fixture.breedId });
+  const breed = await Breed.findOneByUser(fixture.userId, { _id: fixture.breedId }).lean<IBreed | null>();
   assert.ok(breed);
 
-  const rabbit = await Rabbit.findOneByUser(fixture.userId, { _id: fixture.rabbitId });
+  const rabbit = await Rabbit.findOneByUser(fixture.userId, { _id: fixture.rabbitId }).lean<IRabbit | null>();
   assert.ok(rabbit);
   assert.equal(rabbit.tagNumber, `${fixture.userId}-001`);
 }

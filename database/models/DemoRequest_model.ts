@@ -35,7 +35,7 @@ export interface IDemoRequest extends Document {
   updatedAt: Date;
 }
 
-interface IDemoRequestModel extends Model<IDemoRequest> {}
+type IDemoRequestModel = Model<IDemoRequest>;
 
 const DemoRequestSchema = new Schema<IDemoRequest, IDemoRequestModel>(
   {

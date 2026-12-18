@@ -1,6 +1,7 @@
 export type ScriptEnvironment = 'development' | 'test' | 'production' | 'unknown';
+export type ScriptEnvironmentMap = Readonly<Record<string, string | undefined>>;
 
-export function getScriptEnvironment(env: NodeJS.ProcessEnv = process.env): ScriptEnvironment {
+export function getScriptEnvironment(env: ScriptEnvironmentMap = process.env): ScriptEnvironment {
   const value = (env.SCRIPT_ENVIRONMENT || env.NODE_ENV || 'unknown').trim().toLowerCase();
   if (value === 'development' || value === 'dev') return 'development';
   if (value === 'test' || value === 'testing') return 'test';
@@ -18,7 +19,7 @@ export function describeDatabaseTarget(uri: string | undefined): string {
   }
 }
 
-export function requireDevelopmentSeed(env: NodeJS.ProcessEnv = process.env): void {
+export function requireDevelopmentSeed(env: ScriptEnvironmentMap = process.env): void {
   const environment = getScriptEnvironment(env);
   if (environment !== 'development') {
     throw new Error(
@@ -33,7 +34,7 @@ export function requireDevelopmentSeed(env: NodeJS.ProcessEnv = process.env): vo
 export function requireWriteConfirmation(
   operation: string,
   confirmation: string,
-  env: NodeJS.ProcessEnv = process.env,
+  env: ScriptEnvironmentMap = process.env,
 ): void {
   if (getScriptEnvironment(env) === 'development') return;
 

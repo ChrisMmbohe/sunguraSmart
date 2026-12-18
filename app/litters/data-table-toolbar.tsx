@@ -21,6 +21,7 @@ export function LittersDataTableToolbar({
   onGlobalFilterChange,
   breedingOptions,
 }: LittersDataTableToolbarProps) {
+  void breedingOptions;
   const isFiltered = table.getState().columnFilters.length > 0 || globalFilter.length > 0;
 
   const rows = table.getPreFilteredRowModel().rows.map((r) => r.original);

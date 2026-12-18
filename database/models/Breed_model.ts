@@ -1,5 +1,5 @@
 import { Schema, model, models, Model, Document, Types } from 'mongoose';
-import { tenantPlugin, ITenantFields } from '../plugins/_tenantPlugin';
+import { tenantPlugin, ITenantFields, ITenantStatics } from '../plugins/_tenantPlugin';
 
 export interface IBreed extends Document, ITenantFields {
   _id: Types.ObjectId;
@@ -14,7 +14,7 @@ export interface IBreed extends Document, ITenantFields {
   updatedAt: Date;
 }
 
-interface IBreedModel extends Model<IBreed> {}
+export type IBreedModel = Model<IBreed> & ITenantStatics<IBreed>;
 
 const BreedSchema = new Schema<IBreed, IBreedModel>(
   {

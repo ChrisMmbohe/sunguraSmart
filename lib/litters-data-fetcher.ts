@@ -8,6 +8,18 @@ import type {
   LitterAnalyticsSummary,
   LitterMortalityEventDTO,
 } from "@/app/litters/types";
+import type { ILitter, IBreeding, IRabbit, IMortalityEvent } from "@/database";
+
+interface LitterLean extends Omit<ILitter, "doe" | "buck" | "mortalityEvents"> {
+  doe: Pick<IRabbit, "_id" | "name" | "tagNumber"> & { breed?: { _id: unknown; name: string } | null }
+  buck: Pick<IRabbit, "_id" | "name" | "tagNumber">
+  mortalityEvents: IMortalityEvent[]
+}
+
+interface BreedingLean extends Omit<IBreeding, "doe" | "buck"> {
+  doe: Pick<IRabbit, "_id" | "name" | "tagNumber"> | null
+  buck: Pick<IRabbit, "_id" | "name" | "tagNumber"> | null
+}
 
 function requireUserId(userId: string | null): asserts userId is string {
   if (!userId) {
@@ -32,11 +44,11 @@ export async function getLittersForTable(): Promise<LitterTableData[]> {
     })
     .populate({ path: "buck", select: "name tagNumber" })
     .sort({ kindleDate: -1 })
-    .lean();
+    .lean<LitterLean[]>();
 
-  return litters.map((l: any) => {
+  return litters.map((l) => {
     const lostCount = (l.mortalityEvents ?? []).reduce(
-      (sum: number, e: any) => sum + e.count,
+      (sum: number, e: IMortalityEvent) => sum + e.count,
       0
     );
     const kitsAlive = Math.max(0, l.kitsBornAlive - lostCount);
@@ -75,7 +87,7 @@ export async function getLittersForTable(): Promise<LitterTableData[]> {
       hasLosses: lostCount > 0,
 
       mortalityEvents: (l.mortalityEvents ?? []).map(
-        (e: any): LitterMortalityEventDTO => ({
+        (e: IMortalityEvent): LitterMortalityEventDTO => ({
           date: new Date(e.date).toISOString(),
           count: e.count,
           cause: e.cause,
@@ -107,11 +119,11 @@ export async function getBreedingsAvailableForLitter(): Promise<BreedingOption[]
     .populate("doe", "name tagNumber")
     .populate("buck", "name tagNumber")
     .sort({ expectedDueDate: 1 })
-    .lean();
+    .lean<BreedingLean[]>();
 
   const now = Date.now();
 
-  return breedings.map((b: any) => ({
+  return breedings.map((b) => ({
     id: String(b._id),
     doeId: String(b.doe?._id ?? b.doe),
     doeName: b.doe?.name || b.doe?.tagNumber || "Doe",

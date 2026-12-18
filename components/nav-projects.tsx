@@ -8,11 +8,9 @@ import {
 import { usePathname } from "next/navigation";
 import {
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/sidebar"
 
 // Support either an icon or an emoji for each project
@@ -38,7 +36,6 @@ export function NavProjects({
 }: {
   projects: ProjectItem[]
 }) {
-  const { isMobile } = useSidebar()
   const pathname = usePathname();
 
   return (

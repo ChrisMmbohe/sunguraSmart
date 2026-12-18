@@ -18,6 +18,24 @@ import type {
   SaleDetailData,
   ExpenseDetailData,
 } from "@/app/finances/types"
+import type { ISale, IExpense, ISaleItem, IRabbit, IFeedType } from "@/database"
+
+interface SaleLean extends Omit<ISale, "items"> {
+  items: Array<Omit<ISaleItem, "rabbit"> & {
+    rabbit?: Pick<IRabbit, "_id" | "name" | "tagNumber"> | null
+  }>
+}
+
+interface ExpenseLean extends Omit<IExpense, "relatedRabbit" | "relatedFeedType"> {
+  relatedRabbit?: Pick<IRabbit, "_id" | "name" | "tagNumber"> | null
+  relatedFeedType?: Pick<IFeedType, "_id" | "name"> | null
+}
+
+interface FinanceOptionLean {
+  _id: unknown
+  name?: string
+  tagNumber?: string
+}
 
 function requireUserId(userId: string | null): asserts userId is string {
   if (!userId) {
@@ -54,17 +72,17 @@ export async function getFinanceTransactions(): Promise<FinanceTransactionData[]
     Sale.find({ userId })
       .populate({ path: "items.rabbit", select: "name tagNumber" })
       .sort({ date: -1 })
-      .lean<any[]>(),
+      .lean<SaleLean[]>(),
     Expense.find({ userId })
       .populate({ path: "relatedRabbit", select: "name tagNumber" })
       .populate({ path: "relatedFeedType", select: "name" })
       .sort({ date: -1 })
-      .lean<any[]>(),
+      .lean<ExpenseLean[]>(),
   ])
 
   const saleRows: FinanceTransactionData[] = sales.map((s) => {
-    const distinctTypes = Array.from(new Set(s.items.map((i: any) => i.itemType)))
-    const firstRabbit = s.items.find((i: any) => i.rabbit)?.rabbit
+    const distinctTypes = Array.from(new Set(s.items.map((i) => i.itemType)))
+    const firstRabbit = s.items.find((i) => i.rabbit)?.rabbit
 
     return {
       id: String(s._id),
@@ -107,16 +125,16 @@ export async function getFinanceFormOptions(): Promise<FinanceFormOptions> {
   await dbConnect()
 
   const [rabbits, feedTypes] = await Promise.all([
-    Rabbit.find({ userId, status: RabbitStatus.ACTIVE }).select("name tagNumber").sort({ tagNumber: 1 }).lean<any[]>(),
-    FeedType.find({ userId }).select("name").sort({ name: 1 }).lean<any[]>(),
+    Rabbit.find({ userId, status: RabbitStatus.ACTIVE }).select("name tagNumber").sort({ tagNumber: 1 }).lean<FinanceOptionLean[]>(),
+    FeedType.find({ userId }).select("name").sort({ name: 1 }).lean<FinanceOptionLean[]>(),
   ])
 
   return {
     rabbits: rabbits.map((r) => ({
       value: String(r._id),
-      label: r.name ? `${r.name} (#${r.tagNumber})` : `#${r.tagNumber}`,
+      label: r.name ? `${r.name} (#${r.tagNumber ?? "unknown"})` : r.tagNumber ? `#${r.tagNumber}` : "Rabbit",
     })),
-    feedTypes: feedTypes.map((f) => ({ value: String(f._id), label: f.name })),
+    feedTypes: feedTypes.map((f) => ({ value: String(f._id), label: f.name ?? "Feed type" })),
   }
 }
 
@@ -126,14 +144,14 @@ export async function getSaleDetail(id: string): Promise<SaleDetailData | null> 
   requireUserId(userId)
   await dbConnect()
 
-  const sale = await Sale.findOne({ _id: id, userId }).lean<any>()
+  const sale = await Sale.findOne({ _id: id, userId }).lean<SaleLean | null>()
   if (!sale) return null
 
   return {
     id: String(sale._id),
     buyerName: sale.buyerName,
     buyerContact: sale.buyerContact,
-    items: sale.items.map((i: any) => ({
+    items: sale.items.map((i) => ({
       itemType: i.itemType,
       rabbit: i.rabbit ? String(i.rabbit) : "",
       description: i.description,
@@ -153,7 +171,7 @@ export async function getExpenseDetail(id: string): Promise<ExpenseDetailData | 
   requireUserId(userId)
   await dbConnect()
 
-  const expense = await Expense.findOne({ _id: id, userId }).lean<any>()
+  const expense = await Expense.findOne({ _id: id, userId }).lean<ExpenseLean | null>()
   if (!expense) return null
 
   return {

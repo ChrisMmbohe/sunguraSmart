@@ -83,6 +83,8 @@ export function DataTable<TData, TValue>({
   const [rowSelection, setRowSelection] = React.useState({});
   const [globalFilter, setGlobalFilter] = React.useState("");
 
+  // TanStack Table intentionally exposes imperative table methods.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns,
@@ -128,7 +130,7 @@ export function DataTable<TData, TValue>({
                 }
                 className="w-full"
               />
-              {table.getColumn(searchKey)?.getFilterValue() && (
+              {Boolean(table.getColumn(searchKey)?.getFilterValue()) && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -172,7 +174,7 @@ export function DataTable<TData, TValue>({
                 .getAllColumns()
                 .filter(
                   (column) =>
-                    (typeof column.accessorFn !== "undefined" || column.accessorKey) && column.getCanHide()
+                    typeof column.accessorFn !== "undefined" && column.getCanHide()
                 )
                 .map((column) => {                  return (
                     <DropdownMenuCheckboxItem

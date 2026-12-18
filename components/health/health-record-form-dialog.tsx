@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { BookOpen } from "lucide-react"
@@ -67,8 +67,8 @@ export function HealthRecordFormDialog({
 
   const {
     register,
+    control,
     handleSubmit,
-    watch,
     setValue,
     reset,
     formState: { errors },
@@ -110,10 +110,10 @@ export function HealthRecordFormDialog({
     })
   }, [open, record, defaultRabbitId, reset])
 
-  const rabbitValue = watch("rabbit")
-  const typeValue = watch("type")
-  const diseaseValue = watch("disease")
-  const outcomeValue = watch("outcome")
+  const rabbitValue = useWatch({ control, name: "rabbit" })
+  const typeValue = useWatch({ control, name: "type" })
+  const diseaseValue = useWatch({ control, name: "disease" })
+  const outcomeValue = useWatch({ control, name: "outcome" })
 
   async function onSubmit(values: HealthRecordFormValues) {
     setSubmitting(true)

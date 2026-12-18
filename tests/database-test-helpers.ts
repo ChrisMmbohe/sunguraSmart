@@ -29,7 +29,7 @@ export function assertTestEnvironment(): void {
   if (process.env.NODE_ENV && process.env.NODE_ENV !== 'test') {
     throw new Error('Database tests must run with NODE_ENV=test.');
   }
-  process.env.NODE_ENV = 'test';
+  Object.assign(process.env, { NODE_ENV: 'test' });
 }
 
 export async function startIsolatedDatabase(): Promise<DatabaseTestEnvironment> {

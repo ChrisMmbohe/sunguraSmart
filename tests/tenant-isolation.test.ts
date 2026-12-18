@@ -82,7 +82,8 @@ test("every tenant-owned module declares and exposes tenant isolation", () => {
   ] as const
 
   for (const [moduleName, model] of tenantOwnedModels) {
-    const userIdPath = model.schema.path("userId")
+    const modelSchema = (model as unknown as { schema: { path(name: string): unknown } }).schema
+    const userIdPath = modelSchema.path("userId")
     assert.ok(userIdPath, `${moduleName} must declare userId`)
     assert.equal(
       typeof (model as unknown as Record<string, unknown>).findAllByUser,

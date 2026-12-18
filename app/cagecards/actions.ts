@@ -9,6 +9,12 @@ import {
   type CageOccupant,
   type AssignableRabbitOption,
 } from "./types"
+import type { IRabbit, ICage } from "@/database"
+
+interface AssignableRabbitLean extends Omit<IRabbit, "breed" | "cage"> {
+  breed?: { name?: string } | null
+  cage?: Pick<ICage, "_id" | "label"> | null
+}
 
 export interface ActionResult {
   success: boolean
@@ -56,7 +62,7 @@ export async function createCage(values: CageFormValues): Promise<ActionResult> 
 
     await Cage.create({ ...toDoc(parsed.data), userId })
 
-    revalidatePath("/cage-cards")
+    revalidatePath("/cagecards")
     return { success: true }
   } catch (err) {
     return { success: false, error: describeError(err) }
@@ -81,7 +87,7 @@ export async function updateCage(id: string, values: CageFormValues): Promise<Ac
     Object.assign(cage, toDoc(parsed.data))
     await cage.save()
 
-    revalidatePath("/cage-cards")
+    revalidatePath("/cagecards")
     return { success: true }
   } catch (err) {
     return { success: false, error: describeError(err) }
@@ -112,7 +118,7 @@ export async function deleteCage(id: string): Promise<ActionResult> {
       return { success: false, error: "Cage not found on your farm." }
     }
 
-    revalidatePath("/cage-cards")
+    revalidatePath("/cagecards")
     return { success: true }
   } catch (err) {
     return { success: false, error: describeError(err) }
@@ -147,7 +153,7 @@ export async function assignRabbitToCage(cageId: string, rabbitId: string): Prom
     rabbit.cage = cage._id
     await rabbit.save()
 
-    revalidatePath("/cage-cards")
+    revalidatePath("/cagecards")
     revalidatePath("/rabbits")
     return { success: true }
   } catch (err) {
@@ -169,7 +175,7 @@ export async function vacateRabbit(rabbitId: string): Promise<ActionResult> {
     rabbit.cage = null
     await rabbit.save()
 
-    revalidatePath("/cage-cards")
+    revalidatePath("/cagecards")
     revalidatePath("/rabbits")
     return { success: true }
   } catch (err) {
@@ -197,7 +203,7 @@ export async function getCageOccupants(cageId: string): Promise<CageOccupantsRes
       .populate("breed", "name")
       .select("tagNumber name gender breed")
       .sort({ tagNumber: 1 })
-      .lean<any[]>()
+      .lean<AssignableRabbitLean[]>()
 
     return {
       success: true,
@@ -206,7 +212,7 @@ export async function getCageOccupants(cageId: string): Promise<CageOccupantsRes
         tagNumber: r.tagNumber,
         name: r.name,
         gender: r.gender,
-        breedName: (r.breed as any)?.name ?? "Unknown",
+        breedName: r.breed?.name ?? "Unknown",
       })),
     }
   } catch (err) {
@@ -240,14 +246,14 @@ export async function getAssignableRabbits(excludeCageId: string): Promise<Assig
       .populate("cage", "label")
       .select("tagNumber name cage")
       .sort({ tagNumber: 1 })
-      .lean<any[]>()
+      .lean<AssignableRabbitLean[]>()
 
     return {
       success: true,
       data: rabbits.map((r) => ({
         value: String(r._id),
         label: r.name ? `${r.name} (#${r.tagNumber})` : `#${r.tagNumber}`,
-        currentCageLabel: (r.cage as any)?.label,
+        currentCageLabel: r.cage?.label,
       })),
     }
   } catch (err) {
